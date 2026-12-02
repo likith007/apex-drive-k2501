@@ -9,7 +9,7 @@
 | Android | 10 (API 29) |
 | ABI | armeabi-v7a |
 | Package | `com.apexdrive.k2501` |
-| Version | 2.1.0 (code 21) |
+| Version | 2.1.1 (code 22) |
 | minSdk / targetSdk | 29 / 29 |
 
 The package id is intentionally separate from older launchers. APEX Drive can
@@ -21,7 +21,7 @@ be installed and evaluated without replacing the stock home app.
 MainActivity (Java)
   └── WebView (assets/ui.html)
         ├── Native bridge  → GPS, apps, media, tiles, OBD, sensors
-        └── localStorage   → layout, theme, trip, oil, adapter, best run
+        └── localStorage   → layout, theme, trip, oil, adapter, best run, tile apps
 StateReceiver
   └── external broadcasts → theme, state, pack, camera, voice
 ```
@@ -54,6 +54,21 @@ named `ui`.
 | `obdData()` | RPM, temperatures, load, speed, trims, DTC |
 | `gforce()` | Filtered accelerometer load |
 | `appVersion()`, `restart()` | Diagnostics and restart |
+
+## Home tile defaults
+
+- `tileApps` maps `nav`, `music`, `radio` and `phone` to an installed package,
+  the sentinel `@system`, or nothing.
+- With no mapping, `runTile(key)` opens the tile editor and remembers the
+  selected app. Later taps launch it directly.
+- `@system` keeps the built-in behaviour (`Native.map`, `Native.openMusic`,
+  the radio package search and `Native.dial`).
+- Long-pressing a tile calls `editTile(key)`; **Settings → Home tile apps**
+  opens the same editor for all four tiles.
+- The editor lists every launchable app returned by `apps()`, including radio
+  and dialer packages that are intentionally hidden from the quick pages.
+- Selections persist in `localStorage` as `tile_apps`. If a saved package is
+  uninstalled, the next tap clears it and reopens the picker.
 
 ## External broadcasts
 
@@ -89,13 +104,15 @@ adb shell am broadcast -a com.apexdrive.k2501.SET_STATE --es state drive
 - **Night dimming** follows the same sunrise/sunset evaluation as the theme
   and sets window brightness to `0.32` at night and `0.9` during the day.
 - **Automatic map caching** runs at most once every seven days and only when
-  the setting is enabled.
+  the setting is enabled. It caches both themes for roughly a 3 km radius
+  around the current fix at zoom 16.
 - **Performance timer** arms at standstill, starts above 2 km/h and stops at
   100 km/h. The best run is stored in `localStorage` as `perf_best`.
 - **G-meter** uses a low-pass filtered accelerometer magnitude.
-- **Steering-wheel keys** are handled in `onKeyDown` with direct
-  `AudioManager.dispatchMediaKeyEvent`; ADB injection remains the fallback for
-  the transport buttons in the UI.
+- **Steering-wheel keys** are handled in `onKeyDown`. Both the hardware keys
+  and the UI transport buttons dispatch through
+  `AudioManager.dispatchMediaKeyEvent`; local ADB key injection is only the
+  fallback when that dispatch is unavailable.
 
 ## Build
 
@@ -105,7 +122,7 @@ adb shell am broadcast -a com.apexdrive.k2501.SET_STATE --es state drive
 
 The script uses JDK 17 from Termux when available, because build-tools 34
 `d8` crashes under JDK 21. It produces
-`APEX-Drive-K2501-2.1.0.apk` and signs with the Android debug keystore unless
+`APEX-Drive-K2501-2.1.1.apk` and signs with the Android debug keystore unless
 `KEYSTORE`, `KS_PASS`, `KEY_PASS` and `KEY_ALIAS` are provided.
 
 ## Release checklist
@@ -116,8 +133,8 @@ The script uses JDK 17 from Termux when available, because build-tools 34
 3. Run `./build.sh`.
 4. Verify:
    ```bash
-   aapt2 dump badging APEX-Drive-K2501-2.1.0.apk | head
-   apksigner verify --print-certs APEX-Drive-K2501-2.1.0.apk
+   aapt2 dump badging APEX-Drive-K2501-2.1.1.apk | head
+   apksigner verify --print-certs APEX-Drive-K2501-2.1.1.apk
    ```
 5. Install with `adb install -r`.
 6. Press Home and choose **APEX Drive K2501 → Always**.
@@ -130,7 +147,7 @@ The script uses JDK 17 from Termux when available, because build-tools 34
   installation and layout verification are still outstanding.
 - Automatic reverse switching requires a vendor broadcast or MCU hook. The
   receiver already accepts `reverse true`.
-- Map caching depends on network access and is limited to the area around the
-  current fix at zoom 16.
+- Map caching depends on network access and only covers roughly a 3 km radius
+  around the current fix at zoom 16.
 - The debug signature is not suitable for public distribution; use a release
   keystore.

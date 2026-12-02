@@ -11,7 +11,7 @@ names, logos or brand assets are used.
 
 ![Platform](https://img.shields.io/badge/platform-Android%2010%2B-1C69D4)
 ![Package](https://img.shields.io/badge/package-com.apexdrive.k2501-7B4DFF)
-![Version](https://img.shields.io/badge/version-2.1.0-E4002B)
+![Version](https://img.shields.io/badge/version-2.1.1-E4002B)
 
 ---
 
@@ -27,6 +27,9 @@ names, logos or brand assets are used.
 - Automatic day/night theme with manual overrides and four accent colours.
 - Full-screen or carded map, 2D/3D tilt, cached Esri tiles and GPS follow.
 - Swipeable app pages, app drawer, app picker and native app icons.
+- **Editable home tiles** — assign Navigation, Media, Radio and Phone to any
+  installed app. The first tap asks which app to use; long-press a tile, or
+  open **Settings → Home tile apps**, to change it later.
 - Media transport, Wi-Fi and Bluetooth toggles, brightness controls.
 - First-run setup with vehicle GPS or a city list.
 
@@ -38,7 +41,8 @@ names, logos or brand assets are used.
 - **G-meter** — live accelerometer load while driving.
 - **Night dimming** — automatic low brightness after sunset.
 - **Automatic map caching** — refreshes the local tile pack around the
-  current position once a week, or on demand.
+  current position (roughly a 3 km radius at zoom 16) once a week, or on
+  demand.
 - **Voice shortcut** — launches the system speech recogniser or voice app.
 - **Camera shortcut** — opens the camera / AV input app.
 - **Steering-wheel keys** — play/pause, next, previous and voice assist are
@@ -48,10 +52,10 @@ names, logos or brand assets are used.
 
 ## Install on the K2501
 
-1. Copy `APEX-Drive-K2501-2.1.0.apk` to the head unit.
+1. Copy `APEX-Drive-K2501-2.1.1.apk` to the head unit.
 2. Install it with a file manager or:
    ```bash
-   adb install -r APEX-Drive-K2501-2.1.0.apk
+   adb install -r APEX-Drive-K2501-2.1.1.apk
    ```
 3. Press **Home** and choose **APEX Drive K2501 → Always**.
 4. On first launch, pick **Use vehicle GPS** or a city, then finish setup.
@@ -59,6 +63,18 @@ names, logos or brand assets are used.
 The package id is `com.apexdrive.k2501`, so this build installs alongside an
 older launcher instead of overwriting it. Remove the old launcher only after
 APEX Drive is confirmed working.
+
+### Home tile defaults
+
+The four home tiles can each open a different installed app:
+
+1. Tap **Navigation**, **Media**, **Radio** or **Phone** for the first time.
+2. Pick an app from the list, or choose **System default** to keep the
+   built-in launcher behaviour.
+3. Tap the tile again to open that app directly.
+4. To change it later, long-press the tile or use
+   **Settings → Home tile apps**. Choices are stored in `localStorage` under
+   `tile_apps`.
 
 ### Device target
 
@@ -104,7 +120,7 @@ KEY_ALIAS=your-alias \
 ./build.sh
 ```
 
-Output: `APEX-Drive-K2501-2.1.0.apk`
+Output: `APEX-Drive-K2501-2.1.1.apk`
 
 ---
 
@@ -193,8 +209,9 @@ HANDOFF.md                       Architecture and release notes
 - Automatic reverse switching needs a reverse signal from the head unit.
 - OBD-II depends on a compatible Bluetooth adapter and vehicle protocol.
 - Map tiles require network access until the local pack has been cached.
-- ADB-based media key injection depends on the vendor firmware allowing it;
-  direct audio-service dispatch is used first.
+- Transport keys from the UI and steering wheel use the audio service
+  first; local ADB key injection is only a fallback when the vendor firmware
+  does not expose it.
 - The APK in this repository is debug-signed. Use your own release key for
   distribution.
 

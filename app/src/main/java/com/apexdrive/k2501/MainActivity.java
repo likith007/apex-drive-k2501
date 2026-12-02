@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -25,19 +24,13 @@ import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.MotionEvent;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
-import android.hardware.display.DisplayManager;
-import android.hardware.display.VirtualDisplay;
 import android.widget.FrameLayout;
-import android.view.Gravity;
-import android.graphics.PixelFormat;
 import android.provider.Settings;
 import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
@@ -96,19 +89,11 @@ public class MainActivity extends Activity {
     private boolean manualPark = false;
     private boolean hasLastFix = false;
     private double lastLat = 0, lastLon = 0;
-    private String forcedState = null;
     private static final String BT_NODE = "/sys/devices/platform/bt-ctrl/nPOEN";
     private boolean btWantOff = false;
     private final java.util.concurrent.atomic.AtomicBoolean packRunning =
             new java.util.concurrent.atomic.AtomicBoolean(false);
     private FrameLayout rootLayer;
-    private SurfaceView hudBox;
-    private VirtualDisplay hudVd;
-    private int hudBoxDisplayId = -1;
-    private WebView overlayWeb;
-    private WindowManager overlayWm;
-    private View activityView;      // android.app.ActivityView (API 29 only)
-    private Object activityViewObj;
     private volatile int netState = -1;    // 2 online · 1 network without internet · 0 offline
 
     /* ---------- sensors + OBD-II ---------- */
@@ -558,11 +543,9 @@ public class MainActivity extends Activity {
         if (manualPark && (now - lastMoveAt) > 10_000L) manualPark = false;
         if (moving && !manualPark) driveActive = true;
         if (driveActive && (now - lastMoveAt) >= DRIVE_EXIT_MS) driveActive = false;
-        if (moving && forcedState != null) forcedState = null;
 
         String next;
         if (manualPark) next = "park";
-        else if (forcedState != null) next = forcedState;
         else if (driveActive) next = "drive";
         else next = "park";
 
@@ -589,16 +572,18 @@ public class MainActivity extends Activity {
         startPackAt(lastLat, lastLon);
     }
 
-    void startPackAt(final double lat, final double lon) {
+    /** Caches a local driving area (roughly a 3 km radius) at zoom 16, in both themes. */
+    boolean startPackAt(final double lat, final double lon) {
+        if (!(lat >= -85.0 && lat <= 85.0 && lon >= -180.0 && lon <= 180.0)) return false;
         if (!packRunning.compareAndSet(false, true)) {
             android.util.Log.d("ApexDrive", "pack already running — skipped");
-            return;
+            return false;
         }
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
                     final int Z = 16;
-                    double dLat = 0.180, dLon = 0.206;
+                    double dLat = 0.027, dLon = 0.036;
                     int x0 = (int) Math.floor(lon2x(lon - dLon, Z));
                     int x1 = (int) Math.ceil(lon2x(lon + dLon, Z));
                     int y0 = (int) Math.floor(lat2y(lat + dLat, Z));
@@ -639,6 +624,7 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+        return true;
     }
 
     /** Opens the camera / AV input. Also used by a reverse-gear broadcast. */
@@ -692,11 +678,11 @@ public class MainActivity extends Activity {
         if (st == null) return;
         long now = System.currentTimeMillis();
         if ("drive".equals(st)) {
-            forcedState = null; manualPark = false; driveActive = true; lastMoveAt = now;
+            manualPark = false; driveActive = true; lastMoveAt = now;
         } else if ("park".equals(st)) {
-            forcedState = null; manualPark = true; driveActive = false; lastMoveAt = now;
+            manualPark = true; driveActive = false; lastMoveAt = now;
         } else {
-            forcedState = null; manualPark = false;
+            manualPark = false;
         }
         currentState = "";
         updateState();
@@ -722,13 +708,6 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         locListener = null;
         try {
-            if (overlayWeb != null) {
-                if (overlayWm != null) overlayWm.removeView(overlayWeb);
-                overlayWeb.destroy();
-            }
-        } catch (Exception ignored) {}
-        overlayWeb = null;
-        try {
             if (web != null) {
                 if (rootLayer != null) rootLayer.removeView(web);
                 web.loadUrl("about:blank");
@@ -751,14 +730,33 @@ public class MainActivity extends Activity {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             NetworkInfo ni = cm.getActiveNetworkInfo();
             if (ni == null || !ni.isConnected()) return 0;
-            HttpURLConnection c = (HttpURLConnection) new URL("https://clients3.google.com/generate_204").openConnection();
-            c.setConnectTimeout(4000); c.setReadTimeout(4000); c.setInstanceFollowRedirects(false);
-            int code = c.getResponseCode();
-            c.disconnect();
-            return code > 0 ? 2 : 1;
         } catch (Exception e) {
-            return 1;
+            return 0;
         }
+        // Several lightweight probes keep captive portals and blocked hosts from
+        // reporting the head unit as offline when it actually has a route.
+        String[] probes = {
+                "https://clients3.google.com/generate_204",
+                "https://connectivitycheck.gstatic.com/generate_204",
+                "https://www.gstatic.com/generate_204"
+        };
+        for (String u : probes) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(u).openConnection();
+                c.setConnectTimeout(3500);
+                c.setReadTimeout(3500);
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent", "APEX-Drive-K2501/" + appVersionName());
+                int code = c.getResponseCode();
+                if (code > 0) return 2;
+            } catch (Exception ignored) {
+                // try the next probe
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }
+        return 1;
     }
 
     /* ---------- offline map tiles ---------- */
@@ -788,20 +786,30 @@ public class MainActivity extends Activity {
     private void downloadTile(String theme, int z, int x, int y) {
         File f = new File(tileDir(theme, z), x + "_" + y + ".png");
         if (f.exists() && f.length() > 0) return;
+        File tmp = new File(f.getAbsolutePath() + "." + Thread.currentThread().getId() + ".tmp");
+        HttpURLConnection c = null;
         try {
             String u = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/" + esriStyle(theme)
                     + "/MapServer/tile/" + z + "/" + y + "/" + x;
-            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c = (HttpURLConnection) new URL(u).openConnection();
             c.setConnectTimeout(8000); c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", "APEX-Drive-K2501/2.1.0");
-            InputStream in = c.getInputStream();
-            File tmp = new File(f.getAbsolutePath() + "." + Thread.currentThread().getId() + ".tmp");
-            FileOutputStream out = new FileOutputStream(tmp);
-            byte[] buf = new byte[8192]; int r;
-            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-            out.close(); in.close(); c.disconnect();
-            if (tmp.length() > 500) { if (!tmp.renameTo(f)) tmp.delete(); } else tmp.delete();
-        } catch (Exception ignored) {}
+            c.setRequestProperty("User-Agent", "APEX-Drive-K2501/" + appVersionName());
+            try (InputStream in = c.getInputStream();
+                 FileOutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[8192];
+                int r;
+                while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            }
+            if (tmp.length() > 500) {
+                if (!tmp.renameTo(f)) tmp.delete();
+            } else {
+                tmp.delete();
+            }
+        } catch (Exception ignored) {
+            if (tmp.exists()) tmp.delete();
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     private static double lon2x(double lon, int z) {
@@ -838,17 +846,22 @@ public class MainActivity extends Activity {
 
     /** Sends a media key (85 play/pause · 87 next · 88 previous). */
     private void mediaKey(final int code) {
+        // Prefer the audio service; fall back to local ADB only when it is unavailable.
+        if (mediaKeyDirect(code)) return;
         new Thread(new Runnable() { public void run() { adbLocal("input keyevent " + code); } }).start();
     }
 
-    /** Sends a media key through the audio service (used by steering-wheel input). */
-    private void mediaKeyDirect(int code) {
+    /** Sends a media key through the audio service. Returns false on failure. */
+    private boolean mediaKeyDirect(int code) {
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             long now = android.os.SystemClock.uptimeMillis();
             am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
             am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
-        } catch (Exception ignored) {}
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean isMappedKey(int keyCode) {
@@ -868,11 +881,11 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_MEDIA_PLAY:
             case KeyEvent.KEYCODE_MEDIA_PAUSE:
             case KeyEvent.KEYCODE_MEDIA_STOP:
-                mediaKeyDirect(85); return true;
+                mediaKey(85); return true;
             case KeyEvent.KEYCODE_MEDIA_NEXT:
-                mediaKeyDirect(87); return true;
+                mediaKey(87); return true;
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                mediaKeyDirect(88); return true;
+                mediaKey(88); return true;
             case KeyEvent.KEYCODE_VOICE_ASSIST:
                 startVoice(); return true;
             default:
@@ -940,209 +953,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* ---------- JavaScript bridge ---------- */
-    /* ---------- navigation app inside a box (VirtualDisplay) ---------- */
-    private void boxSend(final String cmd) {
-        final int id = hudBoxDisplayId;
-        if (id < 0) return;
-        new Thread(new Runnable() { public void run() {
-            try { adbLocal("input -d " + id + " " + cmd); } catch (Exception ignored) {}
-        }}).start();
-    }
-
-    /* ---------- floating card above the navigation app ---------- */
-    void showOverlayPanel() {
-        try {
-            if (overlayWeb != null) return;
-            if (!Settings.canDrawOverlays(this)) {
-                try {
-                    Intent si = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + getPackageName()));
-                    si.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(si);
-                    toast("Allow drawing over other apps, then press the button again");
-                } catch (Exception ignored) {}
-                return;
-            }
-            WebView w = new WebView(this);
-            WebSettings ws = w.getSettings();
-            ws.setJavaScriptEnabled(true);
-            ws.setDomStorageEnabled(true);
-            ws.setMediaPlaybackRequiresUserGesture(false);
-            ws.setAllowFileAccess(true);
-            w.setBackgroundColor(Color.TRANSPARENT);
-            w.addJavascriptInterface(new Bridge(), "Native");
-            w.setWebViewClient(new WebViewClient() {
-                @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return blockExternal(u); }
-                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                    return blockExternal(r.getUrl().toString());
-                }
-            });
-            w.loadUrl("file:///android_asset/ui.html");
-
-            overlayWm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                    340, 540,
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                    PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.TOP | Gravity.RIGHT;
-            lp.x = 14; lp.y = 30;
-            overlayWm.addView(w, lp);
-            overlayWeb = w;
-            android.util.Log.d("ApexDrive", "overlay added");
-        } catch (Exception e) {
-            android.util.Log.d("ApexDrive", "overlay fail " + e);
-        }
-    }
-
-    void hideOverlayPanel() {
-        try {
-            if (overlayWeb != null && overlayWm != null) overlayWm.removeView(overlayWeb);
-        } catch (Exception ignored) {}
-        try {
-            if (overlayWeb != null) {
-                overlayWeb.loadUrl("about:blank");
-                overlayWeb.destroy();
-            }
-        } catch (Exception ignored) {}
-        overlayWeb = null;
-        try {
-            Intent mi = new Intent(this, MainActivity.class);
-            mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-            startActivity(mi);
-        } catch (Exception ignored) {}
-    }
-
-    /* Attempt 1: ActivityView — the Android 10 way to embed an app in a view. */
-    private boolean tryActivityView() {
-        try {
-            final Class<?> c = Class.forName("android.app.ActivityView");
-            activityViewObj = c.getConstructor(Context.class).newInstance(this);
-            activityView = (View) activityViewObj;
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(664, 518);
-            lp.leftMargin = 30; lp.topMargin = 58;
-            rootLayer.addView(activityView, lp);
-
-            final Intent i = getPackageManager().getLaunchIntentForPackage("sa.hudhud.maps");
-            if (i == null) { releaseActivityView(); return false; }
-            final java.lang.reflect.Method startM = c.getMethod("startActivity", Intent.class);
-
-            new Thread(new Runnable() { public void run() {
-                for (int n = 0; n < 25; n++) {
-                    try {
-                        Thread.sleep(150);
-                        startM.invoke(activityViewObj, i);
-                        android.util.Log.d("ApexDrive", "activityview started after " + n);
-                        return;
-                    } catch (Throwable t) {
-                        Throwable ca = (t.getCause() == null ? t : t.getCause());
-                        if (!(ca instanceof IllegalStateException)) {
-                            android.util.Log.d("ApexDrive", "activityview start err " + ca);
-                            runOnUiThread(new Runnable() { public void run() {
-                                releaseActivityView();
-                                try {
-                                    Intent k = getPackageManager().getLaunchIntentForPackage("sa.hudhud.maps");
-                                    if (k != null) { k.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(k); }
-                                } catch (Exception ignored) {}
-                            }});
-                            return;
-                        }
-                    }
-                }
-                android.util.Log.d("ApexDrive", "activityview never ready");
-            }}).start();
-            return true;
-        } catch (Throwable t) {
-            android.util.Log.d("ApexDrive", "activityview fail " + t);
-            releaseActivityView();
-            return false;
-        }
-    }
-
-    private void releaseActivityView() {
-        if (activityViewObj != null) {
-            try { activityViewObj.getClass().getMethod("release").invoke(activityViewObj); } catch (Throwable ignored) {}
-            activityViewObj = null;
-        }
-        if (activityView != null && rootLayer != null) {
-            try { rootLayer.removeView(activityView); } catch (Throwable ignored) {}
-            activityView = null;
-        }
-    }
-
-    void openBox() {
-        if (hudVd != null || rootLayer == null) return;
-        if (activityView != null) return;
-        if (tryActivityView()) return;
-        final int bx = 30, by = 58, bw = 664, bh = 518;
-        hudBox = new SurfaceView(this);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(bw, bh);
-        lp.leftMargin = bx; lp.topMargin = by;
-        hudBox.setZOrderMediaOverlay(true);
-        rootLayer.addView(hudBox, lp);
-        hudBox.setOnTouchListener(new View.OnTouchListener() {
-            long lastMove = 0;
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                int a = e.getActionMasked();
-                int x = (int) e.getX(), y = (int) e.getY();
-                if (a == MotionEvent.ACTION_DOWN) {
-                    lastMove = 0; boxSend("motionevent DOWN " + x + " " + y);
-                } else if (a == MotionEvent.ACTION_MOVE) {
-                    long now = System.currentTimeMillis();
-                    if (now - lastMove > 90) { lastMove = now; boxSend("motionevent MOVE " + x + " " + y); }
-                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                    boxSend("motionevent UP " + x + " " + y);
-                }
-                return true;
-            }
-        });
-        hudBox.getHolder().addCallback(new SurfaceHolder.Callback() {
-            @Override public void surfaceCreated(SurfaceHolder h) {
-                try {
-                    DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-                    hudVd = dm.createVirtualDisplay("hudbox", bw, bh, 160, h.getSurface(),
-                            DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC);
-                    hudBoxDisplayId = hudVd.getDisplay().getDisplayId();
-                    android.util.Log.d("ApexDrive", "vd created id=" + hudBoxDisplayId);
-                    final int id = hudBoxDisplayId;
-                    new Thread(new Runnable() { public void run() {
-                        try {
-                            Thread.sleep(700);
-                            adbLocal("am start --display " + id + " -n sa.hudhud.maps/sa.hudhud.map.ui.MainActivity");
-                        } catch (Exception e) {
-                            android.util.Log.d("ApexDrive", "vd launch fail " + e);
-                        }
-                    }}).start();
-                } catch (Exception e) {
-                    android.util.Log.d("ApexDrive", "vd create fail " + e);
-                    closeBoxInternal(false);
-                    try {
-                        Intent k = getPackageManager().getLaunchIntentForPackage("sa.hudhud.maps");
-                        if (k != null) { k.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(k); }
-                    } catch (Exception e2) {}
-                }
-            }
-            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) {}
-            @Override public void surfaceDestroyed(SurfaceHolder h) { closeBoxInternal(false); }
-        });
-    }
-
-    void closeBoxInternal(boolean killApp) {
-        releaseActivityView();
-        if (hudVd != null) { try { hudVd.release(); } catch (Exception ignored) {} hudVd = null; }
-        hudBoxDisplayId = -1;
-        if (hudBox != null && rootLayer != null) {
-            try { rootLayer.removeView(hudBox); } catch (Exception ignored) {}
-            hudBox = null;
-        }
-        if (killApp) new Thread(new Runnable() { public void run() {
-            try { adbLocal("am force-stop sa.hudhud.maps"); } catch (Exception ignored) {}
-        }}).start();
-    }
-
-    void closeBox() { runOnUiThread(new Runnable() { public void run() { closeBoxInternal(true); } }); }
-
     private class Bridge {
         @JavascriptInterface
         public String pos() {
@@ -1199,6 +1009,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean wifiOn() {
+            try {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) return wm.isWifiEnabled();
+            } catch (Exception ignored) {
+                // fall back to the vendor shell state below
+            }
             String s = adbLocal("settings get global wifi_on");
             return s != null && s.trim().startsWith("1");
         }
@@ -1303,20 +1119,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public int btState() {
-            try {
-                BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-                if (a == null) return 0;
-                if (a.isEnabled()) return 2;
-                int st = a.getState();
-                return (st == BluetoothAdapter.STATE_TURNING_ON || st == BluetoothAdapter.STATE_TURNING_OFF) ? 1 : 0;
-            } catch (Exception e) { return 0; }
-        }
-
-        @JavascriptInterface
-        public void toastMsg(String m) { toast(m); }
-
-        @JavascriptInterface
         public String tile(String theme, int z, int x, int y) {
             return tileExists(theme, z, x, y) ? "https://tiles.local/" + theme + "/" + z + "/" + x + "/" + y + ".png" : "";
         }
@@ -1335,69 +1137,8 @@ public class MainActivity extends Activity {
         public void startPack() { MainActivity.this.startPack(); }
 
         @JavascriptInterface
-        public void startPackAt(double lat, double lon) {
-            MainActivity.this.startPackAt(lat, lon);
-        }
-
-        @JavascriptInterface
-        public void setMediaVolume(int pct) {
-            try {
-                AudioManager a = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                int idx = Math.round((pct < 0 ? 0 : (pct > 100 ? 100 : pct)) / 100f * max);
-                a.setStreamVolume(AudioManager.STREAM_MUSIC, idx, 0);
-                android.util.Log.d("ApexDrive", "vol set pct=" + pct + " idx=" + idx + " max=" + max);
-            } catch (Exception e) { android.util.Log.d("ApexDrive", "vol err " + e); }
-        }
-
-        @JavascriptInterface
-        public int mediaVolume() {
-            try {
-                AudioManager a = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                return Math.round(a.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max);
-            } catch (Exception e) { return 0; }
-        }
-
-        @JavascriptInterface
-        public boolean boxOpen() { return hudVd != null || activityView != null || overlayWeb != null; }
-
-        @JavascriptInterface
-        public void toggleBox() {
-            runOnUiThread(new Runnable() { public void run() {
-                if (overlayWeb != null) { hideOverlayPanel(); return; }
-                showOverlayPanel();
-                try {
-                    Intent k = getPackageManager().getLaunchIntentForPackage("sa.hudhud.maps");
-                    if (k != null) { k.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(k); }
-                } catch (Exception ignored) {}
-            }});
-        }
-
-        @JavascriptInterface
-        public void closeOverlay() {
-            runOnUiThread(new Runnable() { public void run() { hideOverlayPanel(); } });
-        }
-
-        @JavascriptInterface
-        public void openSplit() {
-            new Thread(new Runnable() {
-                @Override public void run() {
-                    try {
-                        String out = adbLocal("am start --windowingMode 3 -n sa.hudhud.maps/sa.hudhud.map.ui.MainActivity");
-                        android.util.Log.d("ApexDrive", "split: " + out);
-                        if (out == null || out.contains("Error") || out.contains("Exception")) {
-                            final Intent k = getPackageManager().getLaunchIntentForPackage("sa.hudhud.maps");
-                            if (k != null) {
-                                k.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                runOnUiThread(new Runnable() { public void run() { startActivity(k); } });
-                            }
-                        }
-                    } catch (Exception e) {
-                        android.util.Log.d("ApexDrive", "split failed " + e);
-                    }
-                }
-            }).start();
+        public boolean startPackAt(double lat, double lon) {
+            return MainActivity.this.startPackAt(lat, lon);
         }
 
         @JavascriptInterface
@@ -1417,15 +1158,6 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {}
             return "";
-        }
-
-        @JavascriptInterface
-        public String version() {
-            try {
-                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                return pi.versionName + " · " + new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.US)
-                        .format(new java.util.Date(pi.lastUpdateTime));
-            } catch (Exception e) { return ""; }
         }
 
         @JavascriptInterface
@@ -1469,25 +1201,21 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String apps() {
-            StringBuilder sb = new StringBuilder("[");
+            JSONArray out = new JSONArray();
             try {
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 List<ResolveInfo> list = getPackageManager().queryIntentActivities(i, 0);
-                boolean first = true;
                 for (ResolveInfo ri : list) {
                     String pkg = ri.activityInfo.packageName;
                     if (pkg.equals(getPackageName())) continue;
-                    String label = ri.loadLabel(getPackageManager()).toString();
-                    if (!first) sb.append(",");
-                    first = false;
-                    sb.append("{\"p\":\"").append(pkg.replace("\"", "")).append("\",\"n\":\"")
-                      .append(label.replace("\\", "").replace("\"", "")).append("\"}");
-                    if (sb.length() > 4000) break;
+                    JSONObject o = new JSONObject();
+                    o.put("p", pkg);
+                    o.put("n", ri.loadLabel(getPackageManager()).toString());
+                    out.put(o);
+                    if (out.length() >= 120) break;
                 }
             } catch (Exception ignored) {}
-            sb.append("]");
-            android.util.Log.d("ApexDrive", "apps=" + sb.toString());
-            return sb.toString();
+            return out.toString();
         }
 
         @JavascriptInterface
@@ -1529,17 +1257,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openUri(String uri) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-            } catch (Exception e) {
-                toast("Could not open the link");
-            }
-        }
-
-        @JavascriptInterface
         public void forceState(final String st) {
             runOnUiThread(new Runnable() {
                 @Override public void run() { MainActivity.this.forceState(st); }
@@ -1550,7 +1267,6 @@ public class MainActivity extends Activity {
         public void map() {
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="));
-                i.setPackage("com.google.android.apps.maps");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
             } catch (Exception e) {
@@ -1574,18 +1290,6 @@ public class MainActivity extends Activity {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
             } catch (Exception e) { toast("Could not open Settings"); }
-        }
-
-        @JavascriptInterface
-        public void stockLauncher() {
-            try {
-                Intent i = new Intent(Intent.ACTION_MAIN);
-                i.addCategory(Intent.CATEGORY_HOME);
-                ComponentName cn = new ComponentName("com.android.launcher.theme", "com.android.launcher.theme.Launcher");
-                i.setComponent(cn);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-            } catch (Exception e) { toast("Could not open the stock launcher"); }
         }
     }
 

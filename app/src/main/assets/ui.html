@@ -90,7 +90,7 @@
       linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);
   }
   #stage:before{
-    content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+    content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;
     background-image:
       repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
       repeating-linear-gradient(-45deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px);
@@ -103,7 +103,7 @@
       radial-gradient(620px 380px at -6% 112%, rgba(123,77,255,.06), transparent 62%),
       linear-gradient(180deg,#F7F9FC 0%,var(--bg) 100%);
   }
-  .view{position:absolute;inset:0;padding:16px 20px 18px;display:none;flex-direction:column;gap:10px;z-index:1}
+  .view{position:absolute;top:0;right:0;bottom:0;left:0;padding:16px 20px 18px;display:none;flex-direction:column;gap:10px;z-index:1}
   .view.on{display:flex}
 
   /* ---------- brand + top bar ---------- */
@@ -161,14 +161,14 @@
 
   /* ---------- instrument cluster ---------- */
   .cluster{padding:11px 14px 10px;display:flex;flex-direction:column;position:relative;overflow:hidden;cursor:pointer}
-  .cluster:before{content:'';position:absolute;inset:0;pointer-events:none;
+  .cluster:before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
     background:radial-gradient(240px 180px at 50% 46%,var(--accent-soft),transparent 72%)}
   .cluster-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
   .gear-badge{min-width:27px;height:24px;padding:0 7px;border-radius:4px;display:flex;align-items:center;justify-content:center;
     background:var(--accent);color:#fff;font-family:"Barlow Condensed",sans-serif;font-size:15px;font-weight:600;letter-spacing:.04em;
     box-shadow:0 0 18px var(--accent-glow)}
   .gauge{position:relative;width:216px;height:216px;margin:1px auto 0;flex:0 0 216px}
-  .gauge-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .gauge-svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible}
   #gaugeArc{transition:stroke-dasharray .5s cubic-bezier(.2,.8,.2,1)}
   #gaugeNeedle{transform-origin:120px 120px;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
   #gaugeTicks line{stroke:var(--text3);opacity:.55}
@@ -193,7 +193,7 @@
   .service-row{display:flex;align-items:center;gap:12px;margin-top:7px}
   .ring{width:52px;height:52px;flex:0 0 52px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
     background:conic-gradient(var(--accent) 0 0%,rgba(140,160,190,.20) 0% 100%)}
-  .ring:before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--card)}
+  .ring:before{content:'';position:absolute;top:5px;right:5px;bottom:5px;left:5px;border-radius:50%;background:var(--card)}
   body.day .ring:before{background:#fff}
   .ring span{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
   .service-info{flex:1;min-width:0}
@@ -251,6 +251,7 @@
   .tile.nav svg{stroke:#fff}
   .tile.nav .lbl{color:#fff}
   .tile.nav .sub{color:rgba(255,255,255,.7)}
+  .tile.nav .tile-def{color:rgba(255,255,255,.9)}
   .dots{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;gap:6px;z-index:5}
   .dots i{width:6px;height:6px;border-radius:50%;background:rgba(140,160,190,.30);transition:.2s}
   .dots i.on{background:var(--accent);width:18px;border-radius:3px}
@@ -309,15 +310,15 @@
      DRIVE VIEW
      ============================================================ */
   #drive{padding:0}
-  #drive .map{position:absolute;inset:0;background:#080A0E;overflow:hidden;transition:inset .25s,border-radius .25s}
-  body.map-box #drive .map{inset:14px;border-radius:16px;border:1px solid var(--line2)}
+  #drive .map{position:absolute;top:0;right:0;bottom:0;left:0;background:#080A0E;overflow:hidden;transition:top .25s,right .25s,bottom .25s,left .25s,border-radius .25s}
+  body.map-box #drive .map{top:14px;right:14px;bottom:14px;left:14px;border-radius:16px;border:1px solid var(--line2)}
   body.map-box .dayscrim{display:none}
   .rot{position:absolute;top:0;left:0;width:100%;height:100%;transition:transform .45s linear;will-change:transform;transform-origin:50% 50%}
   .tiles{position:absolute;top:0;left:0;width:100%;height:100%;background:#080A0E}
   .mtile{position:absolute;width:256px;height:256px;display:block}
   .car{position:absolute;left:50%;top:50%;width:1px;height:1px;transition:transform .45s linear;z-index:2}
   .car svg{position:absolute;left:-17px;top:-17px;width:34px;height:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
-  .dayscrim{position:absolute;inset:0;pointer-events:none;z-index:1;
+  .dayscrim{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:1;
     background:linear-gradient(180deg,rgba(4,6,10,.72) 0%,rgba(4,6,10,.14) 22%,rgba(4,6,10,0) 58%,rgba(4,6,10,.32) 100%),
                linear-gradient(to left,rgba(4,6,10,.96) 0%,rgba(4,6,10,.78) 29%,rgba(4,6,10,0) 47%)}
   body.day .dayscrim{background:linear-gradient(180deg,rgba(238,242,248,.84) 0%,rgba(238,242,248,.16) 24%,rgba(238,242,248,0) 60%,rgba(238,242,248,.34) 100%),
@@ -384,7 +385,7 @@
   /* ============================================================
      SHEETS / OVERLAYS
      ============================================================ */
-  .sheet{position:absolute;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;
+  .sheet{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9000;display:none;align-items:center;justify-content:center;
     background:rgba(2,4,7,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .sheet.on{display:flex}
   .sheet-card{width:660px;max-height:552px;overflow-y:auto;overflow-x:hidden;border-radius:16px;padding:18px 22px 20px;
@@ -472,6 +473,28 @@
     color:transparent;border:1px solid var(--line2);flex:0 0 23px}
   .ap-chk.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent2)}
 
+  .tile-def{display:block;max-width:110px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--accent2);font-size:8.5px;font-weight:600;letter-spacing:.03em;text-transform:none}
+  .def-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .def-row:last-of-type{border-bottom:none}
+  .def-row .dk{width:122px;flex:0 0 122px;font-size:11px;color:var(--text);font-weight:600}
+  .def-row .dv{flex:1;min-width:0;font-size:10.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .def-clear{padding:5px 9px;font-size:9.5px;border-radius:4px;background:rgba(140,160,190,.08);
+    border:1px solid var(--line);color:var(--text3);cursor:pointer}
+  .def-clear:hover{color:var(--accent2);border-color:var(--accent-line)}
+  .def-search{width:100%;margin-top:10px;padding:8px 11px;border-radius:6px;background:rgba(6,8,12,.26);
+    border:1px solid var(--line2);color:var(--text);font-size:11px;letter-spacing:.03em;outline:none}
+  body.day .def-search{background:rgba(255,255,255,.6)}
+  .def-search:focus{border-color:var(--accent-line)}
+  .def-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+  .def-pick{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .def-opt{display:flex;align-items:center;gap:7px;min-width:180px;max-width:236px;flex:1 1 180px;padding:8px 9px;
+    border-radius:7px;background:rgba(140,160,190,.055);border:1px solid var(--line);cursor:pointer;text-align:left}
+  .def-opt:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+  .def-opt.on{border-color:var(--accent-line);background:var(--accent-soft)}
+  .def-opt img{width:26px;height:26px;border-radius:5px;object-fit:contain;background:rgba(140,160,190,.09);padding:3px;flex:0 0 26px}
+  .def-opt span{font-size:10.5px;color:var(--text2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
   .drawer-card{width:900px;max-height:552px}
   .drawer-grid{margin-top:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
   .dapp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 7px 10px;
@@ -490,12 +513,12 @@
   /* ============================================================
      FIRST-RUN SETUP
      ============================================================ */
-  .setup{position:absolute;inset:0;z-index:9800;display:none;align-items:center;justify-content:center;
+  .setup{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9800;display:none;align-items:center;justify-content:center;
     background:
       radial-gradient(880px 580px at 76% -12%, var(--accent-glow), transparent 58%),
       radial-gradient(600px 400px at 0% 110%, rgba(123,77,255,.10), transparent 62%),
       linear-gradient(160deg,#090B10 0%,#040508 72%)}
-  .setup:before{content:'';position:absolute;inset:0;background-image:
+  .setup:before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background-image:
       repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px);pointer-events:none}
   .setup.on{display:flex}
   .setup-card{position:relative;width:610px;max-height:564px;border-radius:18px;padding:20px 26px 18px;
@@ -661,21 +684,21 @@
         <div class="apps" id="pager">
           <div class="pages" id="pages">
             <div class="page" id="page0">
-              <button class="tile nav" onclick="openNav()">
+              <button class="tile nav" onclick="runTile('nav')" oncontextmenu="editTile('nav');return false">
                 <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-                <span><span class="lbl">Navigation</span><span class="sub">Maps and guidance</span></span>
+                <span><span class="lbl">Navigation</span><span class="sub">Maps and guidance</span><span class="tile-def" id="defNav"></span></span>
               </button>
-              <button class="tile" onclick="openMusic()">
+              <button class="tile" onclick="runTile('music')" oncontextmenu="editTile('music');return false">
                 <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M9 18V6l9-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="15.5" cy="16" r="2.5"/></svg></span>
-                <span><span class="lbl">Media</span><span class="sub">Music and podcasts</span></span>
+                <span><span class="lbl">Media</span><span class="sub">Music and podcasts</span><span class="tile-def" id="defMusic"></span></span>
               </button>
-              <button class="tile" onclick="openRadio()">
+              <button class="tile" onclick="runTile('radio')" oncontextmenu="editTile('radio');return false">
                 <span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7.5 7V5.5h9V7"/><circle cx="9.5" cy="12.5" r="2"/><path d="M14.5 11h3M14.5 14h3"/></svg></span>
-                <span><span class="lbl">Radio</span><span class="sub">FM and DAB</span></span>
+                <span><span class="lbl">Radio</span><span class="sub">FM and DAB</span><span class="tile-def" id="defRadio"></span></span>
               </button>
-              <button class="tile" onclick="openPhone()">
+              <button class="tile" onclick="runTile('phone')" oncontextmenu="editTile('phone');return false">
                 <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M6.6 3.8l2.2 4.1-2 1.7a13.5 13.5 0 0 0 7.6 7.6l1.7-2 4.1 2.2-.6 2.8a2 2 0 0 1-2 1.6C10.6 21.8 2.2 13.4 2.2 6.4a2 2 0 0 1 1.6-2z"/></svg></span>
-                <span><span class="lbl">Phone</span><span class="sub">Calls and contacts</span></span>
+                <span><span class="lbl">Phone</span><span class="sub">Calls and contacts</span><span class="tile-def" id="defPhone"></span></span>
               </button>
               <button class="tile" onclick="openDrawer()">
                 <span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></span>
@@ -817,7 +840,7 @@
       </div>
     </div>
 
-    <button class="navbtn" onclick="openNav()">
+    <button class="navbtn" onclick="runTile('nav')">
       <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
       <span>Navigate</span>
     </button>
@@ -933,6 +956,27 @@
     </div>
   </div>
 
+  <!-- ==================== TILE DEFAULTS ==================== -->
+  <div class="sheet" id="tilesOv">
+    <div class="sheet-card" style="width:760px">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t" id="tileSheetTitle">Home tile defaults</span>
+        <button class="x" onclick="closeTileEditor()">✕</button>
+      </div>
+      <div class="micro-note">Choose which installed app each home tile opens. Tap a tile once and the picker appears the first time; long-press any tile to edit it later.</div>
+      <div id="tileDefRows"></div>
+      <div id="tileDefPickWrap" style="display:none">
+        <div class="micro-note" id="tilePickNote" style="margin-top:12px"></div>
+        <input class="def-search" id="tileSearch" type="text" placeholder="Search installed apps" autocomplete="off" oninput="filterTileApps(this.value)">
+        <div class="def-pick" id="tileDefPick"></div>
+      </div>
+      <div class="def-foot">
+        <button class="def-clear" onclick="resetTileApps()">Reset all tiles</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SETTINGS ==================== -->
   <div class="sheet" id="optsOv">
     <div class="sheet-card">
@@ -974,6 +1018,7 @@
           <div class="micro-note" id="obdInfo">Not connected</div>
           <button class="opt-btn" style="margin-left:10px" onclick="openGarage()">Open</button>
         </div>
+        <div class="opt-row"><span class="k">Home tile apps</span><div class="grow"></div><button class="opt-btn" onclick="openTileEditor()">Edit tiles</button></div>
         <div class="opt-row"><span class="k">Quick pages</span><div class="grow"></div><button class="opt-btn" onclick="openAppsPicker()">Choose apps</button></div>
         <div class="opt-row"><span class="k">Media bar</span><div class="seg">
           <button id="mbShow" onclick="setMediaBar(true)">Show</button><button id="mbHide" onclick="setMediaBar(false)">Hide</button>
@@ -1150,12 +1195,9 @@
       cacheTile: function () {},
       forceState: function (s) { if (window.setCarState) window.setCarState(s, s === 'drive' ? 60 : 0); },
       setBrightness: function () {},
-      setMediaVolume: function () {},
-      mediaVolume: function () { return 50; },
-      appVersion: function () { return '2.1.0'; },
+      appVersion: function () { return '2.1.1'; },
       restart: function () {},
-      startPack: function () {}, startPackAt: function () {}, packInfo: function () { return '0'; }, closeOverlay: function () {},
-      boxOpen: function () { return false; }, toggleBox: function () {}, openSplit: function () {}
+      startPack: function () {}, startPackAt: function () { return true; }, packInfo: function () { return '0'; }
     };
   }
 
@@ -1464,7 +1506,7 @@
       }
     }
     lastTripLat = lat; lastTripLon = lon;
-    tripSec += 2.5;
+    if (state === 'drive') tripSec += 2.5;
     if (spd > tripMax) tripMax = spd;
     lsSet('trip_km', tripKm.toFixed(3));
     lsSet('trip_sec', tripSec.toFixed(1));
@@ -1740,7 +1782,34 @@
 
   /* ------------------------- apps ---------------------------- */
   var appList = [];
+  var iconCache = {};
   var hiddenApps = {};
+
+  /* Home tile defaults: each tile maps to an installed package, '@system'
+     for the built-in behaviour, or nothing so the first tap asks the user. */
+  var TILE_META = {
+    nav:   { name: 'Navigation', words: ['hudhud', 'maps', 'nav'] },
+    music: { name: 'Media',      words: ['music', 'spotify', 'youtube', 'media'] },
+    radio: { name: 'Radio',      words: ['radio'] },
+    phone: { name: 'Phone',      words: ['dialer', 'phone', 'contacts'] }
+  };
+  var TILE_KEYS = ['nav', 'music', 'radio', 'phone'];
+  var tileApps = {};
+  var tileEditKey = null;
+  var tileLaunchAfter = false;
+  try {
+    var savedTiles = JSON.parse(ls('tile_apps', '{}'));
+    if (savedTiles && typeof savedTiles === 'object') tileApps = savedTiles;
+  } catch (e) {}
+
+  function appIcon(p) {
+    if (!p) return '';
+    if (Object.prototype.hasOwnProperty.call(iconCache, p)) return iconCache[p];
+    var ic = '';
+    try { ic = Native.icon(p) || ''; } catch (e) {}
+    iconCache[p] = ic;
+    return ic;
+  }
   try {
     var hh = JSON.parse(ls('hidden_apps', '[]'));
     for (var hi = 0; hi < hh.length; hi++) hiddenApps[hh[hi]] = 1;
@@ -1760,6 +1829,8 @@
       if (list && list.length) appList = list;
     } catch (e) { appList = []; }
     fillPages();
+    paintTileDefs();
+    if ($('tilesOv').classList.contains('on')) renderTileDefs();
     if ($('drawerOv').classList.contains('on')) openDrawer();
     if ($('appsOv').classList.contains('on')) openAppsPicker();
   }
@@ -1772,21 +1843,167 @@
   }
   function openApp(p) { try { Native.openApp(p); } catch (e) { toast('Could not open app'); } }
   window.openApp = openApp;
-  window.openNav = function () {
-    var p = findPkg(['hudhud']) || findPkg(['maps']) || findPkg(['nav']);
-    if (p) openApp(p); else Native.map();
+
+  function findAppByPkg(p) {
+    for (var i = 0; i < appList.length; i++) if (appList[i].p === p) return appList[i];
+    return null;
+  }
+  function tileAppLabel(p) {
+    if (!p) return '';
+    if (p === '@system') return 'System default';
+    var a = findAppByPkg(p);
+    return a ? (a.n || a.p) : p;
+  }
+  function saveTileApps() { lsSet('tile_apps', JSON.stringify(tileApps)); }
+  function paintTileDefs() {
+    for (var i = 0; i < TILE_KEYS.length; i++) {
+      var k = TILE_KEYS[i];
+      var el = $('def' + k.charAt(0).toUpperCase() + k.slice(1));
+      if (el) el.textContent = tileApps[k] ? tileAppLabel(tileApps[k]) : '';
+    }
+  }
+
+  function launchSystemTile(key) {
+    if (key === 'nav') {
+      var n = findPkg(TILE_META.nav.words);
+      if (n) openApp(n); else { try { Native.map(); } catch (e) { toast('No map app found'); } }
+    } else if (key === 'music') {
+      try { Native.openMusic(); } catch (e) { toast('No media app found'); }
+    } else if (key === 'radio') {
+      var r = findPkg(TILE_META.radio.words);
+      if (r) openApp(r); else toast('No radio app found');
+    } else if (key === 'phone') {
+      try { Native.dial(); } catch (e) { toast('No phone app found'); }
+    }
+  }
+  function launchTileApp(key) {
+    var p = tileApps[key];
+    if (!p) return;
+    if (p === '@system') launchSystemTile(key); else openApp(p);
+  }
+
+  window.runTile = function (key) {
+    if (!TILE_META[key]) return;
+    var p = tileApps[key];
+    if (!p) { openTileEditor(key, true); return; }
+    if (p !== '@system' && appList.length && !findAppByPkg(p)) {
+      delete tileApps[key];
+      saveTileApps();
+      paintTileDefs();
+      toast('That app is no longer installed');
+      openTileEditor(key, true);
+      return;
+    }
+    launchTileApp(key);
   };
-  window.openMusic = function () { try { Native.openMusic(); } catch (e) {} };
-  window.openPhone = function () {
-    try { Native.dial(); } catch (e) { toast('No phone app found'); }
-  };
-  window.openRadio = function () {
-    var p = findPkg(['radio']);
-    if (p) openApp(p); else toast('No radio app found');
-  };
+
+  window.openNav = function () { runTile('nav'); };
+  window.openMusic = function () { runTile('music'); };
+  window.openPhone = function () { runTile('phone'); };
+  window.openRadio = function () { runTile('radio'); };
   window.openYouTube = function () {
     var p = findPkg(['smarttube', 'youtube']);
     if (p) openApp(p); else toast('No video app found');
+  };
+
+  function renderTileDefs() {
+    var host = $('tileDefRows');
+    if (!host) return;
+    var html = '';
+    for (var i = 0; i < TILE_KEYS.length; i++) {
+      var key = TILE_KEYS[i];
+      var p = tileApps[key];
+      html += '<div class="def-row">' +
+        '<span class="dk">' + TILE_META[key].name + '</span>' +
+        '<span class="dv">' + (p ? esc(tileAppLabel(p)) : 'Not set — tap the tile to choose') + '</span>' +
+        '<button class="def-clear" onclick="editTile(\'' + key + '\')">' + (p ? 'Change' : 'Choose') + '</button>' +
+        (p ? '<button class="def-clear" onclick="clearTileApp(\'' + key + '\')">Clear</button>' : '') +
+        '</div>';
+    }
+    host.innerHTML = html;
+  }
+
+  function renderTilePicker(key) {
+    var wrap = $('tileDefPickWrap'), host = $('tileDefPick'), note = $('tilePickNote');
+    if (!wrap || !host) return;
+    wrap.style.display = 'block';
+    if (note) note.textContent = 'Pick an app for the ' + TILE_META[key].name + ' tile.';
+    var sel = tileApps[key] || '';
+    var html = '<button class="def-opt' + (sel === '@system' ? ' on' : '') +
+      '" data-p="@system" data-name="system default built in" onclick="pickTileApp(this.dataset.p)">' +
+      '<span>System default</span></button>';
+    for (var i = 0; i < appList.length; i++) {
+      var a = appList[i];
+      if (!a || !a.p || a.p === 'com.apexdrive.k2501') continue;
+      var ic = appIcon(a.p);
+      var name = a.n || a.p;
+      html += '<button class="def-opt' + (sel === a.p ? ' on' : '') +
+        '" data-p="' + esc(a.p) + '" data-name="' + esc(String(name).toLowerCase() + ' ' + a.p) + '" onclick="pickTileApp(this.dataset.p)">' +
+        (ic ? '<img src="' + ic + '" alt="">' : '') +
+        '<span>' + esc(name) + '</span></button>';
+    }
+    host.innerHTML = html;
+    var search = $('tileSearch');
+    if (search) search.value = '';
+  }
+
+  window.filterTileApps = function (v) {
+    var q = String(v || '').toLowerCase();
+    all('#tileDefPick .def-opt').forEach(function (b) {
+      b.style.display = (!q || (b.dataset.name || '').indexOf(q) >= 0) ? '' : 'none';
+    });
+  };
+
+  window.openTileEditor = function (key, launchAfter) {
+    if (!appList.length) loadApps();
+    tileEditKey = TILE_META[key] ? key : null;
+    tileLaunchAfter = !!launchAfter && !!tileEditKey;
+    var title = $('tileSheetTitle');
+    if (title) title.textContent = tileEditKey ? (TILE_META[tileEditKey].name + ' tile') : 'Home tile defaults';
+    renderTileDefs();
+    if (tileEditKey) renderTilePicker(tileEditKey);
+    else {
+      var wrap = $('tileDefPickWrap');
+      if (wrap) wrap.style.display = 'none';
+    }
+    $('tilesOv').classList.add('on');
+  };
+  window.editTile = function (key) { openTileEditor(key, false); };
+  window.closeTileEditor = function () {
+    $('tilesOv').classList.remove('on');
+    tileEditKey = null;
+    tileLaunchAfter = false;
+  };
+  window.pickTileApp = function (p) {
+    if (!tileEditKey) return;
+    var key = tileEditKey;
+    tileApps[key] = p;
+    saveTileApps();
+    paintTileDefs();
+    renderTileDefs();
+    renderTilePicker(key);
+    toast(TILE_META[key].name + ' tile: ' + tileAppLabel(p));
+    if (tileLaunchAfter) {
+      closeTileEditor();
+      launchTileApp(key);
+    }
+  };
+  window.clearTileApp = function (key) {
+    if (!TILE_META[key]) return;
+    delete tileApps[key];
+    saveTileApps();
+    paintTileDefs();
+    renderTileDefs();
+    if (tileEditKey === key) renderTilePicker(key);
+    toast(TILE_META[key].name + ' tile reset');
+  };
+  window.resetTileApps = function () {
+    tileApps = {};
+    saveTileApps();
+    paintTileDefs();
+    renderTileDefs();
+    if (tileEditKey) renderTilePicker(tileEditKey);
+    toast('Home tiles reset');
   };
 
   function saveHidden() {
@@ -1815,7 +2032,7 @@
         var btn = document.createElement('button');
         btn.className = 'tile';
         var html = '';
-        try { var ic = Native.icon(app.p) || ''; } catch (e) { ic = ''; }
+        var ic = appIcon(app.p);
         if (ic) html += '<span class="tile-ico"><img class="appico" src="' + ic + '" alt=""></span>';
         else html += '<span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></span>';
         html += '<span class="lbl">' + esc(app.n || app.p) + '</span>';
@@ -1835,8 +2052,7 @@
     for (var i = 0; i < appList.length; i++) {
       var a = appList[i];
       if (!a || !a.p || a.p === 'com.apexdrive.k2501') continue;
-      var ic = '';
-      try { ic = Native.icon(a.p) || ''; } catch (e) {}
+      var ic = appIcon(a.p);
       html += '<button class="dapp" onclick="openApp(\'' + esc(a.p) + '\')">' +
               (ic ? '<img src="' + ic + '" alt="">' : '<svg viewBox="0 0 24 24" style="width:42px;height:42px;stroke:var(--text2);fill:none;stroke-width:1.6"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>') +
               '<span class="n">' + esc(a.n || a.p) + '</span></button>';
@@ -1854,8 +2070,7 @@
       var a = appList[i];
       if (!a || !a.p || EXCLUDE[a.p] || a.p === 'com.apexdrive.k2501') continue;
       var off = !!hiddenApps[a.p];
-      var ic = '';
-      try { ic = Native.icon(a.p) || ''; } catch (e) {}
+      var ic = appIcon(a.p);
       html += '<div class="ap-row' + (off ? ' off' : '') + '" data-p="' + esc(a.p) + '" onclick="toggleAppVis(this.dataset.p)">' +
               (ic ? '<img class="ap-ico" src="' + ic + '" alt="">' : '<div class="ap-ico"></div>') +
               '<span class="ap-name">' + esc(a.n || a.p) + '</span>' +
@@ -2027,7 +2242,12 @@
     lsSet('dim_auto', dimAuto ? '1' : '0');
     dimApplied = -1;
     document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
-    applyDim(document.body.classList.contains('day'));
+    if (dimAuto) {
+      applyDim(document.body.classList.contains('day'));
+    } else {
+      // Hand brightness back to the system when automatic dimming is switched off.
+      try { Native.setBrightness(1); } catch (e) {}
+    }
     paintAidButtons();
     toast('Night dimming: ' + (dimAuto ? 'Auto' : 'Off'));
   };
@@ -2063,8 +2283,13 @@
       return false;
     }
     try {
-      if (Native.startPackAt) Native.startPackAt(p.lat, p.lon);
+      var started = true;
+      if (Native.startPackAt) started = Native.startPackAt(p.lat, p.lon) !== false;
       else Native.startPack();
+      if (!started) {
+        if (!quiet) toast('Map caching is already running');
+        return false;
+      }
       lastPack = Date.now();
       lsSet('pack_last', lastPack);
       return true;
@@ -2219,6 +2444,9 @@
   };
   function perfTick() {
     var spd = 0;
+    var garage = $('garageOv');
+    var visible = garage && garage.classList.contains('on');
+    if (!visible && !perfArmed && !perfRunning) return;
     try { spd = Number(Native.speed()) || 0; } catch (e) {}
     var s = $('perfSpeed'); if (s) s.textContent = Math.round(spd);
     var g = $('perfG');
@@ -2244,6 +2472,12 @@
         }
         var btn2 = $('perfBtn'); if (btn2) btn2.textContent = 'Arm 0–100 run';
         paintPerf();
+      } else if (el > 90) {
+        perfRunning = false;
+        perfArmed = false;
+        var btn3 = $('perfBtn'); if (btn3) btn3.textContent = 'Arm 0–100 run';
+        var t3 = $('perfTime'); if (t3) t3.textContent = '--.--';
+        toast('Run timed out — try again');
       }
     }
   }
