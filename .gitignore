@@ -1,0 +1,28 @@
+# Build output
+build/
+app/build/
+.gradle/
+*.apk
+*.idsig
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local config
+local.properties
+*.jks
+*.keystore
+.env
+.env.*
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+
+# Screenshots
+screens/
+
+# Logs
+*.log

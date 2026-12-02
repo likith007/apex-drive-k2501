@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="google" content="notranslate">
+<title>APEX Drive K2501</title>
+<style>
+  /* ============================================================
+     APEX Drive — OEM-inspired car launcher for the K2501
+     Design language: German cockpit / motorsport instrumentation
+     - Barlow Condensed gauge typography
+     - deep graphite surfaces, precision hairlines
+     - Motorsport blue / violet / red accent stripe
+     - driver-first cluster, clean command tiles, quiet media bar
+     Native layer: APEX Drive K2501 (WebView + Java bridge)
+     ============================================================ */
+
+  @font-face{font-family:'Barlow';src:url('fonts/Barlow-Regular.ttf');font-weight:400;font-display:swap}
+  @font-face{font-family:'Barlow';src:url('fonts/Barlow-Medium.ttf');font-weight:500;font-display:swap}
+  @font-face{font-family:'Barlow';src:url('fonts/Barlow-SemiBold.ttf');font-weight:600;font-display:swap}
+  @font-face{font-family:'Barlow Condensed';src:url('fonts/BarlowCondensed-Light.ttf');font-weight:300;font-display:swap}
+  @font-face{font-family:'Barlow Condensed';src:url('fonts/BarlowCondensed-Regular.ttf');font-weight:400;font-display:swap}
+  @font-face{font-family:'Barlow Condensed';src:url('fonts/BarlowCondensed-Medium.ttf');font-weight:500;font-display:swap}
+  @font-face{font-family:'Barlow Condensed';src:url('fonts/BarlowCondensed-SemiBold.ttf');font-weight:600;font-display:swap}
+
+  :root{
+    --accent:#1C69D4;
+    --accent2:#5FA8FF;
+    --accent-soft:rgba(28,105,212,.15);
+    --accent-line:rgba(28,105,212,.42);
+    --accent-glow:rgba(28,105,212,.28);
+    --m-blue:#1C69D4;
+    --m-violet:#7B4DFF;
+    --m-red:#E4002B;
+    --bg:#06070A;
+    --bg2:#0A0C11;
+    --card:#0E1117;
+    --card2:#141821;
+    --card3:#191E28;
+    --line:rgba(255,255,255,.075);
+    --line2:rgba(255,255,255,.13);
+    --text:#F3F5F9;
+    --text2:#B2BAC6;
+    --text3:#737D8C;
+    --good:#39D98A;
+    --warn:#F2B24C;
+    --bad:#FF4D5E;
+    --shadow:0 16px 38px rgba(0,0,0,.42);
+    --r:14px;
+  }
+  body.day{
+    --accent:#155BBE;
+    --accent2:#2F7BE0;
+    --accent-soft:rgba(21,91,190,.10);
+    --accent-line:rgba(21,91,190,.32);
+    --accent-glow:rgba(21,91,190,.16);
+    --bg:#E3E7ED;
+    --bg2:#F2F4F8;
+    --card:#FFFFFF;
+    --card2:#F7F9FC;
+    --card3:#EEF2F7;
+    --line:rgba(14,22,36,.08);
+    --line2:rgba(14,22,36,.14);
+    --text:#0C1118;
+    --text2:#485365;
+    --text3:#7A8597;
+    --shadow:0 10px 26px rgba(18,28,44,.10);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#030406}
+  body{
+    color:var(--text);
+    font-family:"Barlow","Roboto","Helvetica Neue",Arial,sans-serif;
+    font-weight:500;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block}
+  .spacer{flex:1}
+  .num,.js-clock,.js-temp,.js-trip-km,.js-trip-avg,.js-trip-time{font-variant-numeric:tabular-nums}
+
+  #stage{
+    position:absolute;left:50%;top:50%;width:1024px;height:600px;
+    margin:-300px 0 0 -512px;transform-origin:center center;overflow:hidden;
+    background:
+      radial-gradient(820px 460px at 88% -14%, var(--accent-glow), transparent 60%),
+      radial-gradient(620px 380px at -6% 112%, rgba(123,77,255,.09), transparent 62%),
+      linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);
+  }
+  #stage:before{
+    content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(-45deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px);
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.8),transparent 70%);
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.8),transparent 70%);
+  }
+  body.day #stage{
+    background:
+      radial-gradient(820px 460px at 88% -14%, var(--accent-glow), transparent 60%),
+      radial-gradient(620px 380px at -6% 112%, rgba(123,77,255,.06), transparent 62%),
+      linear-gradient(180deg,#F7F9FC 0%,var(--bg) 100%);
+  }
+  .view{position:absolute;inset:0;padding:16px 20px 18px;display:none;flex-direction:column;gap:10px;z-index:1}
+  .view.on{display:flex}
+
+  /* ---------- brand + top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:12px;height:42px;flex:0 0 42px;position:relative;z-index:4}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .mark{display:flex;align-items:flex-end;gap:3px;height:22px;padding:0 1px}
+  .mark i{display:block;width:5px;border-radius:1.5px;transform:skewX(-11deg)}
+  .mark i:nth-child(1){height:14px;background:var(--m-blue)}
+  .mark i:nth-child(2){height:19px;background:var(--m-violet)}
+  .mark i:nth-child(3){height:23px;background:var(--m-red)}
+  .brand-text{display:flex;flex-direction:column;line-height:1}
+  .brand-text b{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:600;letter-spacing:.14em}
+  .brand-text small{font-size:8.5px;letter-spacing:.28em;color:var(--text3);margin-top:3px;font-weight:600}
+  .mode-pill{display:flex;align-items:center;gap:7px;height:25px;padding:0 10px;border-radius:5px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);margin-left:6px;
+    font-size:9.5px;letter-spacing:.16em;font-weight:600;color:var(--text2)}
+  body.day .mode-pill{background:rgba(20,30,48,.04)}
+  .led{width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 8px rgba(57,217,138,.6);transition:.3s}
+  .led.warn{background:var(--warn);box-shadow:0 0 8px rgba(242,178,76,.6)}
+  .led.offline{background:var(--bad);box-shadow:0 0 8px rgba(255,77,94,.6)}
+
+  .top-right{display:flex;align-items:center;gap:7px;margin-left:auto}
+  .wxchip{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);font-size:13px;color:var(--text2)}
+  body.day .wxchip{background:rgba(20,30,48,.04)}
+  .wxchip .e{font-size:15px;line-height:1}
+  .wxchip b{color:var(--text);font-weight:600;font-size:13px}
+  .icon-btn{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);transition:transform .12s,background .15s}
+  body.day .icon-btn{background:rgba(20,30,48,.04)}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn svg{width:17px;height:17px;stroke:var(--text2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .icon-btn.on{background:var(--accent-soft);border-color:var(--accent-line)}
+  .icon-btn.on svg{stroke:var(--accent2)}
+
+  /* ---------- home grid ---------- */
+  .home{flex:1;display:grid;grid-template-columns:286px 1fr 288px;gap:12px;min-height:0}
+  .col{min-height:0}
+  .left{display:grid;grid-template-rows:1fr 104px 76px;gap:12px}
+  .center{display:grid;grid-template-rows:52px 1fr 62px;gap:12px}
+  .right{display:grid;grid-template-rows:170px 1fr;gap:12px}
+
+  .card{
+    border-radius:var(--r);
+    background:linear-gradient(158deg,var(--card2) 0%,var(--card) 100%);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  body.day .card{box-shadow:0 8px 22px rgba(18,28,44,.07),inset 0 1px 0 rgba(255,255,255,.8)}
+  .micro{font-size:9.5px;letter-spacing:.18em;font-weight:600;color:var(--text3);text-transform:uppercase}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-head .t{font-size:10px;letter-spacing:.18em;font-weight:600;color:var(--text2);text-transform:uppercase}
+  .link{font-size:10px;color:var(--accent2);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+  .link:active{opacity:.6}
+
+  /* ---------- instrument cluster ---------- */
+  .cluster{padding:11px 14px 10px;display:flex;flex-direction:column;position:relative;overflow:hidden;cursor:pointer}
+  .cluster:before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(240px 180px at 50% 46%,var(--accent-soft),transparent 72%)}
+  .cluster-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+  .gear-badge{min-width:27px;height:24px;padding:0 7px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;font-family:"Barlow Condensed",sans-serif;font-size:15px;font-weight:600;letter-spacing:.04em;
+    box-shadow:0 0 18px var(--accent-glow)}
+  .gauge{position:relative;width:216px;height:216px;margin:1px auto 0;flex:0 0 216px}
+  .gauge-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #gaugeArc{transition:stroke-dasharray .5s cubic-bezier(.2,.8,.2,1)}
+  #gaugeNeedle{transform-origin:120px 120px;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+  #gaugeTicks line{stroke:var(--text3);opacity:.55}
+  #gaugeTicks line.major{stroke:var(--text2);opacity:.8}
+  #gaugeTicks text{fill:var(--text3);font-family:"Barlow Condensed",sans-serif;font-size:9px;opacity:.85}
+  #gaugeHub{fill:var(--card);stroke:var(--m-red);stroke-width:2}
+  .gauge-center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2;text-align:center;
+    background:radial-gradient(circle,rgba(6,7,10,.92) 0%,rgba(6,7,10,.72) 45%,transparent 72%);
+    width:128px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  body.day .gauge-center{background:radial-gradient(circle,rgba(255,255,255,.96) 0%,rgba(255,255,255,.72) 45%,transparent 72%)}
+  .gauge-speed{font-family:"Barlow Condensed",sans-serif;font-size:64px;font-weight:300;line-height:.82;letter-spacing:-2px}
+  .gauge-unit{font-size:9.5px;letter-spacing:.22em;color:var(--text3);font-weight:600;margin-top:5px;text-transform:uppercase}
+  .cluster-foot{display:flex;margin-top:auto;padding-top:7px;border-top:1px solid var(--line);position:relative;z-index:2}
+  .cluster-foot > div{flex:1;min-width:0;text-align:center}
+  .cluster-foot > div + div{border-left:1px solid var(--line)}
+  .cluster-foot .micro{font-size:8px;letter-spacing:.15em}
+  .cluster-foot b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:17px;font-weight:500;margin-top:1px;letter-spacing:.02em}
+  .cluster-foot b small{font-size:9px;color:var(--text3);font-weight:500;letter-spacing:0}
+
+  /* ---------- service ---------- */
+  .service-card{padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
+  .service-row{display:flex;align-items:center;gap:12px;margin-top:7px}
+  .ring{width:52px;height:52px;flex:0 0 52px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+    background:conic-gradient(var(--accent) 0 0%,rgba(140,160,190,.20) 0% 100%)}
+  .ring:before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--card)}
+  body.day .ring:before{background:#fff}
+  .ring span{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+  .service-info{flex:1;min-width:0}
+  .oil-title{font-size:12px;font-weight:600;letter-spacing:.02em}
+  .oil-sub{font-size:10px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oil-sub b{color:var(--text);font-weight:600}
+  .bar{height:3px;border-radius:3px;background:rgba(140,160,190,.16);margin-top:7px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+
+  /* ---------- drive strip ---------- */
+  .drive-strip{width:100%;border-radius:var(--r);display:flex;align-items:center;gap:12px;padding:0 16px;
+    background:linear-gradient(100deg,rgba(28,105,212,.22),rgba(123,77,255,.10) 58%,rgba(228,0,43,.10));
+    border:1px solid var(--accent-line);box-shadow:var(--shadow);position:relative;overflow:hidden;text-align:left}
+  .drive-strip:after{content:'';position:absolute;right:-18px;top:-30px;width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle,var(--accent-glow),transparent 68%)}
+  .drive-strip .mark{height:26px}
+  .drive-strip b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:16px;letter-spacing:.16em;font-weight:600}
+  .drive-strip small{display:block;font-size:9.5px;color:var(--text3);margin-top:2px;letter-spacing:.04em}
+  .drive-strip .arr{margin-left:auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;box-shadow:0 0 18px var(--accent-glow)}
+  .drive-strip .arr svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- center / hero ---------- */
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+  .eyebrow{font-size:9px;letter-spacing:.24em;color:var(--text3);font-weight:600}
+  .greet{font-family:"Barlow Condensed",sans-serif;font-size:25px;font-weight:500;letter-spacing:.04em;margin-top:2px;text-transform:uppercase}
+  .drive-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:6px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+    font-size:10.5px;letter-spacing:.13em;font-weight:600;text-transform:uppercase;box-shadow:0 8px 22px var(--accent-glow);transition:transform .12s}
+  .drive-btn:active{transform:scale(.97)}
+  .drive-btn svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- command tiles ---------- */
+  .apps{position:relative;min-height:0;overflow:hidden}
+  .pages{display:flex;width:300%;height:100%;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  .page{width:33.3333%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);
+    gap:10px;padding:0 0 15px}
+  .tile{border-radius:12px;background:linear-gradient(158deg,var(--card2),var(--card));border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:13px 13px 12px;
+    box-shadow:0 7px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035);
+    transition:transform .12s,background .15s,border-color .15s;position:relative;overflow:hidden;text-align:left}
+  body.day .tile{box-shadow:0 5px 14px rgba(18,28,44,.06)}
+  .tile:active{transform:scale(.975);border-color:var(--accent-line)}
+  .tile .tile-ico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    background:rgba(140,160,190,.09);border:1px solid var(--line);flex:0 0 38px}
+  body.day .tile .tile-ico{background:rgba(20,30,48,.045)}
+  .tile svg{width:21px;height:21px;stroke:var(--text2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tile .lbl{font-size:11px;font-weight:600;letter-spacing:.11em;color:var(--text2);text-transform:uppercase;
+    max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .sub{font-size:9.5px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+  .tile .appico{width:30px;height:30px;border-radius:7px;object-fit:contain;background:transparent}
+  .tile .dot-badge{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--good)}
+  .tile.nav{background:linear-gradient(145deg,#1C69D4 0%,#0D4CA6 100%);border-color:rgba(120,180,255,.42)}
+  .tile.nav .tile-ico{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18)}
+  .tile.nav svg{stroke:#fff}
+  .tile.nav .lbl{color:#fff}
+  .tile.nav .sub{color:rgba(255,255,255,.7)}
+  .dots{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;gap:6px;z-index:5}
+  .dots i{width:6px;height:6px;border-radius:50%;background:rgba(140,160,190,.30);transition:.2s}
+  .dots i.on{background:var(--accent);width:18px;border-radius:3px}
+
+  /* ---------- media bar ---------- */
+  .media-bar{display:flex;align-items:center;gap:11px;padding:0 12px;border-radius:12px;
+    background:linear-gradient(90deg,var(--card2),var(--card));border:1px solid var(--line);box-shadow:var(--shadow)}
+  body.day .media-bar{box-shadow:0 5px 14px rgba(18,28,44,.06)}
+  .art{width:36px;height:36px;flex:0 0 36px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 0 16px var(--accent-glow)}
+  .art svg{width:18px;height:18px;fill:#fff;stroke:none}
+  .mtext{min-width:0;flex:1}
+  .mtext .m1{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtext .m2{font-size:9.5px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}
+  .mctl{display:flex;align-items:center;gap:6px}
+  .mbtn{width:38px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    background:rgba(140,160,190,.09);border:1px solid var(--line);transition:transform .12s}
+  .mbtn:active{transform:scale(.94)}
+  .mbtn svg{width:16px;height:16px;stroke:var(--text2);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .mbtn.play{width:48px;background:var(--accent-soft);border-color:var(--accent-line)}
+  .mbtn.play svg{stroke:var(--accent2);fill:var(--accent2)}
+
+  /* ---------- clock + weather ---------- */
+  .clock-card{padding:13px 16px 12px;display:flex;flex-direction:column;justify-content:space-between}
+  .clock-top{display:flex;align-items:center;justify-content:space-between}
+  .js-date{font-size:9.5px;color:var(--text3);letter-spacing:.17em;text-transform:uppercase;font-weight:600}
+  .stripe-mini{display:flex;gap:2px}
+  .stripe-mini i{width:9px;height:2px;border-radius:1px}
+  .stripe-mini i:nth-child(1){background:var(--m-blue)}
+  .stripe-mini i:nth-child(2){background:var(--m-violet)}
+  .stripe-mini i:nth-child(3){background:var(--m-red)}
+  .clock-line{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+  .js-clock{font-family:"Barlow Condensed",sans-serif;font-size:58px;font-weight:300;line-height:.9;letter-spacing:-1.5px}
+  .js-ampm{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.14em}
+  .wx-line{display:flex;align-items:center;gap:10px;margin-top:7px;padding-top:8px;border-top:1px solid var(--line)}
+  .js-wx-ico{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;flex:0 0 34px}
+  .js-wx-ico svg{width:32px;height:32px}
+  .wx-temp{display:flex;align-items:baseline;gap:5px}
+  .js-temp{font-family:"Barlow Condensed",sans-serif;font-size:25px;font-weight:400;letter-spacing:-.5px}
+  .js-cond{font-size:9.5px;color:var(--text2);max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .js-loc{margin-left:auto;font-size:9px;color:var(--text3);max-width:84px;text-align:right;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+
+  /* ---------- forecast ---------- */
+  .fc-card{padding:12px 15px 10px;display:flex;flex-direction:column;min-height:0}
+  .fc-list{display:flex;flex-direction:column;justify-content:space-between;gap:1px;margin-top:8px;flex:1}
+  .fc-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2);border-bottom:1px solid var(--line);padding:4px 0}
+  .fc-row:last-child{border-bottom:none}
+  .fc-day{width:62px;color:var(--text3);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc-e{width:18px;text-align:center;font-size:13px}
+  .fc-p{width:32px;text-align:right;color:var(--text3);font-size:9.5px}
+  .fc-t{margin-left:auto;font-family:"Barlow Condensed",sans-serif;font-size:13px;letter-spacing:.03em;color:var(--text)}
+  .fc-t span{color:var(--text3)}
+
+  /* ============================================================
+     DRIVE VIEW
+     ============================================================ */
+  #drive{padding:0}
+  #drive .map{position:absolute;inset:0;background:#080A0E;overflow:hidden;transition:inset .25s,border-radius .25s}
+  body.map-box #drive .map{inset:14px;border-radius:16px;border:1px solid var(--line2)}
+  body.map-box .dayscrim{display:none}
+  .rot{position:absolute;top:0;left:0;width:100%;height:100%;transition:transform .45s linear;will-change:transform;transform-origin:50% 50%}
+  .tiles{position:absolute;top:0;left:0;width:100%;height:100%;background:#080A0E}
+  .mtile{position:absolute;width:256px;height:256px;display:block}
+  .car{position:absolute;left:50%;top:50%;width:1px;height:1px;transition:transform .45s linear;z-index:2}
+  .car svg{position:absolute;left:-17px;top:-17px;width:34px;height:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+  .dayscrim{position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:linear-gradient(180deg,rgba(4,6,10,.72) 0%,rgba(4,6,10,.14) 22%,rgba(4,6,10,0) 58%,rgba(4,6,10,.32) 100%),
+               linear-gradient(to left,rgba(4,6,10,.96) 0%,rgba(4,6,10,.78) 29%,rgba(4,6,10,0) 47%)}
+  body.day .dayscrim{background:linear-gradient(180deg,rgba(238,242,248,.84) 0%,rgba(238,242,248,.16) 24%,rgba(238,242,248,0) 60%,rgba(238,242,248,.34) 100%),
+               linear-gradient(to left,rgba(238,242,248,.97) 0%,rgba(238,242,248,.80) 29%,rgba(238,242,248,0) 47%)}
+  .drive-top{position:absolute;top:14px;left:20px;right:20px;z-index:6}
+  .mapctl{position:absolute;z-index:7;display:flex;flex-direction:column;gap:8px;left:20px;top:72px}
+  .cbtn{width:40px;height:40px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,13,18,.86);border:1px solid rgba(255,255,255,.14);color:#C9D2DE;font-size:12px;font-weight:600;letter-spacing:.06em}
+  body.day .cbtn{background:rgba(255,255,255,.94);border-color:rgba(20,30,48,.12);color:#3C4656}
+  .cbtn.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent2)}
+  .cbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .nogps{position:absolute;left:50%;top:68px;transform:translateX(-50%);z-index:6;padding:8px 14px;border-radius:6px;display:none;
+    align-items:center;gap:8px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C9D2DE;
+    background:rgba(10,13,18,.86);border:1px solid rgba(255,255,255,.13)}
+  body.day .nogps{background:rgba(255,255,255,.94);color:#5E6878;border-color:rgba(20,30,48,.12)}
+
+  .drive-cluster{position:absolute;left:20px;bottom:20px;z-index:7;width:208px;padding:11px 15px 13px;border-radius:14px;
+    background:rgba(8,10,14,.88);border:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+  body.day .drive-cluster{background:rgba(255,255,255,.93);border-color:rgba(20,30,48,.12)}
+  .drive-cluster .micro{font-size:8.5px}
+  .drive-speed{display:flex;align-items:baseline;gap:6px;margin-top:1px}
+  .drive-speed .n{font-family:"Barlow Condensed",sans-serif;font-size:62px;font-weight:300;line-height:.86;letter-spacing:-2px;color:#F3F5F9;font-variant-numeric:tabular-nums}
+  body.day .drive-speed .n{color:#0C1118}
+  .drive-speed .u{font-size:10px;color:#8A94A3;letter-spacing:.08em;text-transform:uppercase}
+  body.day .drive-speed .u{color:#6C7789}
+  .drive-gear{position:absolute;right:14px;top:11px;min-width:28px;height:26px;padding:0 8px;border-radius:5px;
+    display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;
+    font-family:"Barlow Condensed",sans-serif;font-size:16px;font-weight:600;box-shadow:0 0 18px var(--accent-glow)}
+  .drive-bar{height:3px;border-radius:2px;background:rgba(140,160,190,.22);margin-top:9px;overflow:hidden}
+  .drive-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--m-blue),var(--m-violet) 62%,var(--m-red));transition:width .4s}
+
+  .drive-panel{position:absolute;right:20px;top:72px;width:284px;z-index:6;display:flex;flex-direction:column;gap:10px}
+  .drive-panel .card{background:rgba(8,10,14,.86);border-color:rgba(255,255,255,.11);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  body.day .drive-panel .card{background:rgba(255,255,255,.92);border-color:rgba(20,30,48,.10)}
+  .drive-panel .clock-card{padding:11px 14px 10px}
+  .drive-panel .js-clock{font-size:46px}
+  .drive-panel .wx-line{margin-top:5px;padding-top:6px}
+  .mini-trip{padding:10px 13px 11px}
+  .mini-trip .trip-row{display:flex;gap:6px;margin-top:7px}
+  .mini-trip .stat{flex:1;min-width:0;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-line);padding:6px 7px}
+  .mini-trip .stat .k{font-size:8px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;font-weight:600;white-space:nowrap}
+  .mini-trip .stat .v{font-family:"Barlow Condensed",sans-serif;font-size:17px;font-weight:500;margin-top:1px;white-space:nowrap}
+  .mini-trip .stat .v small{font-size:8.5px;color:var(--text3);font-weight:400}
+  .trip-row .stat .v .js-trip-km,.trip-row .stat .v .js-trip-avg{font:inherit}
+  .drive-media{padding:9px 11px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .drive-media .mbtn{flex:1;height:38px}
+  .drive-media .mbtn.play{flex:1.4}
+
+  .navbtn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;height:44px;padding:0 20px;
+    display:flex;align-items:center;gap:8px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;box-shadow:0 10px 28px var(--accent-glow)}
+  .navbtn svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .homebtn{position:absolute;right:20px;bottom:20px;z-index:7;height:44px;padding:0 16px;border-radius:6px;
+    display:flex;align-items:center;gap:7px;background:rgba(8,10,14,.88);border:1px solid rgba(255,255,255,.14);
+    color:#EAF1FF;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  body.day .homebtn{background:rgba(255,255,255,.94);border-color:rgba(20,30,48,.12);color:#0C1118}
+  .homebtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .attrib{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;z-index:6;font-size:8.5px;letter-spacing:.04em;color:rgba(214,224,238,.40)}
+  body.day .attrib{color:rgba(30,40,55,.45)}
+
+  /* ============================================================
+     SHEETS / OVERLAYS
+     ============================================================ */
+  .sheet{position:absolute;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;
+    background:rgba(2,4,7,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .sheet.on{display:flex}
+  .sheet-card{width:660px;max-height:552px;overflow-y:auto;overflow-x:hidden;border-radius:16px;padding:18px 22px 20px;
+    background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line2);
+    box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05)}
+  body.day .sheet-card{box-shadow:0 24px 60px rgba(18,28,44,.20)}
+  .sheet-head{display:flex;align-items:center;gap:10px;position:sticky;top:-18px;padding:4px 0 11px;
+    background:linear-gradient(180deg,var(--card2) 70%,transparent);z-index:3}
+  .sheet-head .t{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  .sheet-head .stripe-mini{margin-right:2px}
+  .x{width:32px;height:32px;margin-left:auto;border-radius:5px;display:flex;align-items:center;justify-content:center;
+    background:rgba(140,160,190,.10);border:1px solid var(--line);font-size:14px;color:var(--text2)}
+  .x:active{transform:scale(.94)}
+  .opt-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text2)}
+  .opt-row:last-child{border-bottom:none}
+  .opt-row .k{min-width:132px;color:var(--text2);letter-spacing:.05em}
+  .opt-row .grow{flex:1}
+  .seg{display:flex;border-radius:5px;overflow:hidden;border:1px solid var(--line2);background:rgba(140,160,190,.055)}
+  .seg button{padding:6px 11px;font-size:10.5px;letter-spacing:.05em;color:var(--text3);white-space:nowrap}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--accent-soft);color:var(--accent2);font-weight:600}
+  .swatches{display:flex;gap:7px}
+  .sw{width:26px;height:26px;border-radius:5px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+  .sw.on{border-color:var(--text);transform:scale(1.07)}
+  .opt-btn{padding:6px 12px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--accent-line);
+    color:var(--accent2);font-size:10.5px;font-weight:600;letter-spacing:.06em}
+  .opt-btn:active{transform:scale(.96)}
+  .opt-info{font-size:10.5px;color:var(--text3);direction:ltr;text-align:right;letter-spacing:.03em}
+  .field{width:142px;text-align:center;background:rgba(140,160,190,.07);border:1px solid var(--line2);
+    border-radius:5px;color:var(--text);font-size:12px;padding:7px 9px;direction:ltr;font-family:inherit}
+  .field:focus{outline:none;border-color:var(--accent-line)}
+  .micro-note{font-size:11px;color:var(--text3);line-height:1.45;letter-spacing:.01em}
+
+  /* ---------- garage / telemetry / performance ---------- */
+  .sheet-card.garage-card{width:780px}
+  .garage-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .gsec{border-radius:10px;background:rgba(140,160,190,.045);border:1px solid var(--line);padding:12px 13px}
+  body.day .gsec{background:rgba(20,30,48,.03)}
+  .gsec .card-head{margin-bottom:9px}
+  .gsec .card-head .t{font-size:9.5px}
+  .obd-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .obd-actions .opt-btn{font-size:9.5px;padding:6px 9px}
+  .obd-list{display:none;margin-top:8px;max-height:112px;overflow-y:auto;border-radius:7px;border:1px solid var(--line)}
+  .obd-list.on{display:block}
+  .obd-dev{display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:10.5px;color:var(--text2);
+    border-bottom:1px solid var(--line);cursor:pointer}
+  .obd-dev:last-child{border-bottom:none}
+  .obd-dev:active{background:var(--accent-soft)}
+  .obd-dev b{font-weight:600;color:var(--text)}
+  .obd-dev small{margin-left:auto;color:var(--text3);font-size:9px;font-variant-numeric:tabular-nums}
+  .tele-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+  .tele{background:rgba(6,8,12,.30);border:1px solid var(--line);border-radius:7px;padding:6px 7px;min-width:0}
+  body.day .tele{background:rgba(255,255,255,.55)}
+  .tele .k{font-size:7.5px;letter-spacing:.11em;color:var(--text3);text-transform:uppercase;font-weight:600;white-space:nowrap}
+  .tele .v{font-family:"Barlow Condensed",sans-serif;font-size:18px;font-weight:500;line-height:1.05;margin-top:2px;white-space:nowrap}
+  .tele .v small{font-size:8.5px;color:var(--text3);font-weight:400}
+  .dtc-line{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);
+    font-size:9.5px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+  .dtc-line b{margin-left:auto;color:var(--text2);font-size:10.5px;text-transform:none;letter-spacing:.02em;
+    max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .perf-main{text-align:center;padding:3px 0 2px}
+  .perf-num{font-family:"Barlow Condensed",sans-serif;font-size:52px;font-weight:300;line-height:1;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums}
+  .perf-unit{font-size:8.5px;letter-spacing:.16em;color:var(--text3);text-transform:uppercase;font-weight:600;margin-top:2px}
+  .perf-row{display:flex;gap:6px;margin-top:9px}
+  .perf-row > div{flex:1;min-width:0;text-align:center;border-radius:6px;padding:5px 4px;
+    background:rgba(6,8,12,.26);border:1px solid var(--line);font-size:8px;letter-spacing:.1em;
+    color:var(--text3);text-transform:uppercase;font-weight:600}
+  body.day .perf-row > div{background:rgba(255,255,255,.55)}
+  .perf-row b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:16px;letter-spacing:.02em;
+    color:var(--text);font-weight:500;margin-top:1px;text-transform:none}
+  .opt-btn.wide{display:block;width:100%;margin-top:9px;text-align:center;padding:9px}
+  .aid-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .aid-row .opt-btn{flex:1;min-width:150px;text-align:center;padding:9px 8px;font-size:10px}
+  .aid-row .opt-btn.off{background:rgba(140,160,190,.06);border-color:var(--line);color:var(--text3)}
+
+
+  .ap-grid{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .ap-row{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;background:rgba(140,160,190,.055);
+    border:1px solid var(--line);cursor:pointer}
+  .ap-row.off{opacity:.42}
+  .ap-ico{width:29px;height:29px;border-radius:6px;object-fit:contain;background:rgba(140,160,190,.09);padding:4px;flex:0 0 29px}
+  .ap-name{flex:1;min-width:0;font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ap-chk{width:23px;height:23px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;
+    color:transparent;border:1px solid var(--line2);flex:0 0 23px}
+  .ap-chk.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent2)}
+
+  .drawer-card{width:900px;max-height:552px}
+  .drawer-grid{margin-top:12px;display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+  .dapp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 7px 10px;
+    border-radius:9px;background:rgba(140,160,190,.05);border:1px solid var(--line);transition:transform .12s}
+  .dapp:active{transform:scale(.96);border-color:var(--accent-line)}
+  .dapp img{width:39px;height:39px;border-radius:8px;object-fit:contain}
+  .dapp .n{font-size:9.5px;color:var(--text2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+
+  .toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(10px);z-index:9900;
+    padding:10px 18px;border-radius:6px;background:rgba(12,15,21,.97);border:1px solid var(--line2);
+    color:#EAF1FF;font-size:11.5px;letter-spacing:.04em;opacity:0;pointer-events:none;transition:.25s;
+    box-shadow:0 14px 34px rgba(0,0,0,.42)}
+  body.day .toast{background:rgba(255,255,255,.98);color:#0C1118;box-shadow:0 12px 30px rgba(18,28,44,.18)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ============================================================
+     FIRST-RUN SETUP
+     ============================================================ */
+  .setup{position:absolute;inset:0;z-index:9800;display:none;align-items:center;justify-content:center;
+    background:
+      radial-gradient(880px 580px at 76% -12%, var(--accent-glow), transparent 58%),
+      radial-gradient(600px 400px at 0% 110%, rgba(123,77,255,.10), transparent 62%),
+      linear-gradient(160deg,#090B10 0%,#040508 72%)}
+  .setup:before{content:'';position:absolute;inset:0;background-image:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px);pointer-events:none}
+  .setup.on{display:flex}
+  .setup-card{position:relative;width:610px;max-height:564px;border-radius:18px;padding:20px 26px 18px;
+    background:linear-gradient(160deg,rgba(22,27,36,.99),rgba(8,10,15,.995));
+    border:1px solid rgba(255,255,255,.09);box-shadow:0 40px 100px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06)}
+  .setup-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .setup-logo{width:31px;height:31px;border-radius:6px;display:flex;align-items:flex-end;justify-content:center;gap:2px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding-bottom:6px}
+  .setup-logo i{display:block;width:4px;border-radius:1px;transform:skewX(-11deg)}
+  .setup-logo i:nth-child(1){height:10px;background:var(--m-blue)}
+  .setup-logo i:nth-child(2){height:14px;background:var(--m-violet)}
+  .setup-logo i:nth-child(3){height:18px;background:var(--m-red)}
+  .setup-name{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:600;letter-spacing:.16em;color:#F2F5FA}
+  .setup-name span{color:var(--accent2)}
+  .setup-dots{display:flex;gap:5px;margin-left:auto}
+  .setup-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}
+  .setup-dots i.on{width:17px;border-radius:3px;background:var(--accent)}
+  .setup-step{display:none;color:#EAF1FF}
+  .setup-step.on{display:block}
+  .setup-h{font-family:"Barlow Condensed",sans-serif;font-size:29px;font-weight:500;letter-spacing:.03em;color:#F4F7FC;text-transform:uppercase}
+  .setup-sub{font-size:11.5px;color:#8A94A3;margin-top:3px;line-height:1.45;letter-spacing:.02em}
+  .city-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+  .city{padding:9px 6px;border-radius:6px;text-align:center;font-size:11px;letter-spacing:.03em;color:#C9D2DE;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}
+  .city.on{background:var(--accent-soft);border-color:var(--accent-line);color:#EAF1FF;font-weight:600}
+  .setup-search{display:flex;gap:7px;margin-top:10px}
+  .setup-search input{flex:1;height:38px;border-radius:6px;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.09);color:#EAF1FF;padding:0 12px;font-family:inherit;font-size:11.5px}
+  .setup-search input:focus{outline:none;border-color:var(--accent-line)}
+  .setup-search .opt-btn{height:38px;padding:0 14px;font-size:10.5px;border-radius:6px}
+  .setup-msg{margin-top:7px;font-size:10.5px;color:#8A94A3;min-height:15px}
+  .setup-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:11px 13px;
+    border-radius:7px;background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.06)}
+  .setup-row .k{font-size:11.5px;color:#C9D2DE;letter-spacing:.03em}
+  .setup-swatches{display:flex;gap:8px}
+  .setup-summary{margin-top:13px;border-radius:8px;background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.07);padding:13px 15px}
+  .srow{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#A7B1C0;padding:5px 0;letter-spacing:.02em}
+  .srow b{color:#EAF1FF;font-weight:600}
+  .setup-foot{display:flex;gap:9px;margin-top:16px}
+  .setup-btn{flex:1;height:42px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 26px var(--accent-glow)}
+  .setup-btn.ghost{flex:0 0 120px;background:rgba(255,255,255,.05);color:#AEB7C4;box-shadow:none;border:1px solid rgba(255,255,255,.08)}
+
+  body.nomed .media-bar{display:none}
+  body.nomed .center{grid-template-rows:52px 1fr}
+
+  ::-webkit-scrollbar{width:7px}
+  ::-webkit-scrollbar-thumb{background:rgba(140,160,190,.28);border-radius:7px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ==================== HOME / PARK ==================== -->
+  <section class="view on" id="park">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark"><i></i><i></i><i></i></span>
+        <span class="brand-text"><b>APEX DRIVE</b><small>K2501 SYSTEM</small></span>
+        <span class="mode-pill"><i class="led" id="netDot"></i><span id="modeTag">PARKED</span></span>
+      </div>
+      <div class="top-right">
+        <button class="wxchip" onclick="toast('Weather updates automatically')">
+          <span class="e" id="wxChipIco">☀</span>
+          <b id="wxChipTxt">--°</b>
+        </button>
+        <button class="icon-btn" onclick="voice()" aria-label="Voice assistant">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+        </button>
+        <button class="icon-btn" onclick="camera()" aria-label="Camera">
+          <svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+        </button>
+        <button class="icon-btn on" id="wifiBtn" onclick="toggleWifi()" aria-label="Wi-Fi">
+          <svg viewBox="0 0 24 24"><path d="M3.4 9.4a13 13 0 0 1 17.2 0"/><path d="M6.5 12.9a8.6 8.6 0 0 1 11 0"/><path d="M9.4 16.3a4.1 4.1 0 0 1 5.2 0"/><circle cx="12" cy="19.3" r="1.1"/></svg>
+        </button>
+        <button class="icon-btn" id="btBtn" onclick="toggleBt()" aria-label="Bluetooth">
+          <svg viewBox="0 0 24 24"><path d="M7 7.5l10 9-5 4V3.5l5 4-10 9"/></svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" onclick="cycleTheme()" aria-label="Theme">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        </button>
+        <button class="icon-btn" id="optsBtn" onclick="openOpts()" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="home">
+      <!-- LEFT: driver cluster -->
+      <aside class="col left">
+        <div class="card cluster" onclick="openGarage()" title="Open garage and telemetry">
+          <div class="cluster-top">
+            <span class="micro">Vehicle speed <span class="link">Garage</span></span>
+            <span class="gear-badge" id="gaugeGear">P</span>
+          </div>
+          <div class="gauge">
+            <svg class="gauge-svg" viewBox="0 0 240 240" aria-hidden="true">
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#1C69D4"/>
+                  <stop offset=".62" stop-color="#7B4DFF"/>
+                  <stop offset="1" stop-color="#E4002B"/>
+                </linearGradient>
+              </defs>
+              <circle cx="120" cy="120" r="112" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/>
+              <circle cx="120" cy="120" r="99" fill="none" stroke="rgba(140,160,190,.10)" stroke-width="13"/>
+              <circle id="gaugeArc" cx="120" cy="120" r="99" fill="none" stroke="url(#gaugeGrad)" stroke-width="4.5"
+                      stroke-linecap="round" stroke-dasharray="0 622" transform="rotate(135 120 120)"/>
+              <g id="gaugeTicks"></g>
+              <line id="gaugeNeedle" x1="120" y1="120" x2="120" y2="38" stroke="#E4002B" stroke-width="2.4" stroke-linecap="round"/>
+              <circle id="gaugeHub" cx="120" cy="120" r="8"/>
+              <circle cx="120" cy="120" r="2.6" fill="#E4002B"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-speed" id="gaugeSpeed">0</div>
+              <div class="gauge-unit">km/h</div>
+            </div>
+          </div>
+          <div class="cluster-foot">
+            <div><div class="micro">Trip</div><b><span class="js-trip-km">0.0</span> <small>km</small></b></div>
+            <div><div class="micro">Time</div><b class="js-trip-time">0m</b></div>
+            <div><div class="micro">Average</div><b><span class="js-trip-avg">0</span> <small>km/h</small></b></div>
+          </div>
+        </div>
+
+        <div class="card service-card">
+          <div class="card-head"><span class="t">Service status</span><button class="link" onclick="openOil()">Log oil</button></div>
+          <div class="service-row">
+            <div class="ring" id="oilRing"><span id="oilPct">—</span></div>
+            <div class="service-info">
+              <div class="oil-title" id="oilTitle">Oil life</div>
+              <div class="oil-sub" id="oilSub">Not logged yet</div>
+              <div class="bar"><i id="oilBar"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="drive-strip" onclick="toggleState()">
+          <span class="mark"><i></i><i></i><i></i></span>
+          <span>
+            <b>DRIVE MODE</b>
+            <small>Map, speed and trip at a glance</small>
+          </span>
+          <span class="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+      </aside>
+
+      <!-- CENTER: commands -->
+      <main class="col center">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Command center</div>
+            <div class="greet" id="greet">Good evening</div>
+          </div>
+          <button class="drive-btn" onclick="toggleState()">
+            <svg viewBox="0 0 24 24"><path d="M5 17.5l1.7-5.2A2 2 0 0 1 8.6 11h6.8a2 2 0 0 1 1.9 1.3L19 17.5"/><path d="M4 17.5h16v2.2H4z"/><circle cx="7.4" cy="18.6" r="1.1"/><circle cx="16.6" cy="18.6" r="1.1"/></svg>
+            <span id="driveBtnTxt">Start drive</span>
+          </button>
+        </div>
+
+        <div class="apps" id="pager">
+          <div class="pages" id="pages">
+            <div class="page" id="page0">
+              <button class="tile nav" onclick="openNav()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+                <span><span class="lbl">Navigation</span><span class="sub">Maps and guidance</span></span>
+              </button>
+              <button class="tile" onclick="openMusic()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M9 18V6l9-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="15.5" cy="16" r="2.5"/></svg></span>
+                <span><span class="lbl">Media</span><span class="sub">Music and podcasts</span></span>
+              </button>
+              <button class="tile" onclick="openRadio()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7.5 7V5.5h9V7"/><circle cx="9.5" cy="12.5" r="2"/><path d="M14.5 11h3M14.5 14h3"/></svg></span>
+                <span><span class="lbl">Radio</span><span class="sub">FM and DAB</span></span>
+              </button>
+              <button class="tile" onclick="openPhone()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M6.6 3.8l2.2 4.1-2 1.7a13.5 13.5 0 0 0 7.6 7.6l1.7-2 4.1 2.2-.6 2.8a2 2 0 0 1-2 1.6C10.6 21.8 2.2 13.4 2.2 6.4a2 2 0 0 1 1.6-2z"/></svg></span>
+                <span><span class="lbl">Phone</span><span class="sub">Calls and contacts</span></span>
+              </button>
+              <button class="tile" onclick="openDrawer()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></span>
+                <span><span class="lbl">All apps</span><span class="sub">Installed apps</span></span>
+              </button>
+              <button class="tile" onclick="Native.settings()">
+                <span class="tile-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.4-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+                <span><span class="lbl">Settings</span><span class="sub">System controls</span></span>
+              </button>
+            </div>
+            <div class="page" id="page1"></div>
+            <div class="page" id="page2"></div>
+          </div>
+          <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+        </div>
+
+        <div class="media-bar">
+          <div class="art"><svg viewBox="0 0 24 24"><path d="M9 18V6l9-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="15.5" cy="16" r="2.5"/></svg></div>
+          <div class="mtext"><div class="m1">Media</div><div class="m2">Bluetooth · Radio · USB</div></div>
+          <div class="mctl">
+            <button class="mbtn" onclick="mediaPrev()" aria-label="Previous">
+              <svg viewBox="0 0 24 24"><path d="M7 5v14"/><path d="M19 5.5 9.5 12 19 18.5z"/></svg>
+            </button>
+            <button class="mbtn play" onclick="mediaToggle()" aria-label="Play or pause">
+              <svg viewBox="0 0 24 24"><path d="M8 5.5 18.5 12 8 18.5z"/></svg>
+            </button>
+            <button class="mbtn" onclick="mediaNext()" aria-label="Next">
+              <svg viewBox="0 0 24 24"><path d="M17 5v14"/><path d="M5 5.5 14.5 12 5 18.5z"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT: time / weather / forecast -->
+      <aside class="col right">
+        <div class="card clock-card">
+          <div class="clock-top">
+            <span class="js-date">—</span>
+            <span class="stripe-mini"><i></i><i></i><i></i></span>
+          </div>
+          <div class="clock-line"><span class="js-clock">—</span><span class="js-ampm"></span></div>
+          <div class="wx-line">
+            <div class="js-wx-ico">☀</div>
+            <div>
+              <div class="wx-temp"><span class="js-temp">--°</span></div>
+              <div class="js-cond">—</div>
+            </div>
+            <div class="js-loc">—</div>
+          </div>
+        </div>
+
+        <div class="card fc-card">
+          <div class="card-head"><span class="t">Six-day outlook</span><span class="micro">Local</span></div>
+          <div class="fc-list" id="fcList">
+            <div class="fc-row"><span class="fc-day">—</span><span class="fc-e">·</span><span class="fc-t">—</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== DRIVE ==================== -->
+  <section class="view" id="drive">
+    <div class="map" id="mapbox">
+      <div class="rot" id="rot"><div class="tiles" id="tiles"></div></div>
+      <div class="car" id="car"><svg viewBox="0 0 24 24"><path d="M12 2.6l6.4 17.4L12 16.6 5.6 20z" fill="#1C69D4" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="dayscrim"></div>
+
+    <header class="topbar drive-top">
+      <div class="brand">
+        <span class="mark"><i></i><i></i><i></i></span>
+        <span class="brand-text"><b>APEX DRIVE</b><small>K2501 SYSTEM</small></span>
+        <span class="mode-pill"><i class="led" id="netDot2"></i><span id="modeTag2">DRIVE</span></span>
+      </div>
+      <div class="top-right">
+        <button class="wxchip" onclick="toast('Weather updates automatically')">
+          <span class="e" id="wxChipIco2">☀</span><b id="wxChipTxt2">--°</b>
+        </button>
+        <button class="icon-btn" onclick="voice()" aria-label="Voice assistant">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+        </button>
+        <button class="icon-btn" onclick="camera()" aria-label="Camera">
+          <svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+        </button>
+        <button class="icon-btn" id="optsBtn2" onclick="openOpts()" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="mapctl">
+      <button class="cbtn on" id="compass" onclick="toggleCompass()" aria-label="North up">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 6.5l-2 6 2-1 2 1z"/><path d="M12 17.5l2-6-2 1-2-1z"/></svg>
+      </button>
+      <button class="cbtn" id="maptilt" onclick="toggleTilt()"><span id="tiltLbl">3D</span></button>
+      <button class="cbtn" onclick="camera()" aria-label="Camera">
+        <svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      </button>
+    </div>
+
+    <div class="nogps" id="nogps">Waiting for GPS signal</div>
+
+    <div class="drive-cluster">
+      <div class="micro">Speed</div>
+      <div class="drive-speed"><span class="n" id="speed2">0</span><span class="u">km/h</span></div>
+      <div class="drive-gear" id="dGear">P</div>
+      <div class="drive-bar"><i id="dSpeedBar"></i></div>
+    </div>
+
+    <div class="drive-panel">
+      <div class="card clock-card">
+        <div class="clock-top">
+          <span class="js-date">—</span>
+          <span class="stripe-mini"><i></i><i></i><i></i></span>
+        </div>
+        <div class="clock-line"><span class="js-clock">—</span><span class="js-ampm"></span></div>
+        <div class="wx-line">
+          <div class="js-wx-ico">☀</div>
+          <div>
+            <div class="wx-temp"><span class="js-temp">--°</span></div>
+            <div class="js-cond">—</div>
+          </div>
+          <div class="js-loc">—</div>
+        </div>
+      </div>
+      <div class="card mini-trip">
+        <div class="card-head"><span class="t">This trip</span><button class="link" onclick="resetTrip()">Reset</button></div>
+        <div class="trip-row">
+          <div class="stat"><div class="k">Distance</div><div class="v"><span class="js-trip-km">0.0</span> <small>km</small></div></div>
+          <div class="stat"><div class="k">Average</div><div class="v"><span class="js-trip-avg">0</span> <small>km/h</small></div></div>
+          <div class="stat"><div class="k">Time</div><div class="v js-trip-time">0m</div></div>
+        </div>
+      </div>
+      <div class="card drive-media">
+        <button class="mbtn" onclick="mediaPrev()" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M7 5v14"/><path d="M19 5.5 9.5 12 19 18.5z"/></svg></button>
+        <button class="mbtn play" onclick="mediaToggle()" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M8 5.5 18.5 12 8 18.5z"/></svg></button>
+        <button class="mbtn" onclick="mediaNext()" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M17 5v14"/><path d="M5 5.5 14.5 12 5 18.5z"/></svg></button>
+      </div>
+    </div>
+
+    <button class="navbtn" onclick="openNav()">
+      <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      <span>Navigate</span>
+    </button>
+    <button class="homebtn" onclick="toggleState()">
+      <svg viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.5 9.8V20h11V9.8"/></svg>
+      <span>Home</span>
+    </button>
+    <div class="attrib">© Esri · OpenStreetMap</div>
+  </section>
+
+  <!-- ==================== GARAGE / TELEMETRY ==================== -->
+  <div class="sheet" id="garageOv">
+    <div class="sheet-card garage-card">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">Garage · K2501</span>
+        <button class="x" onclick="closeGarage()">✕</button>
+      </div>
+      <div class="micro-note">Engine telemetry through a Bluetooth ELM327 adapter, plus a GPS 0–100 timer and G-meter. Pair the adapter in Android Bluetooth first.</div>
+
+      <div class="garage-grid">
+        <div class="gsec">
+          <div class="card-head"><span class="t">OBD-II telemetry</span><span class="micro" id="obdState">Off</span></div>
+          <div class="obd-actions">
+            <button class="opt-btn" onclick="obdScan()">Choose adapter</button>
+            <button class="opt-btn" onclick="obdForget()">Disconnect</button>
+            <button class="opt-btn" id="obdAutoBtn" onclick="toggleObdAuto()">Auto: On</button>
+          </div>
+          <div class="obd-list" id="obdDevices"></div>
+          <div class="tele-grid">
+            <div class="tele"><div class="k">Engine</div><div class="v"><span id="obdRpm">—</span> <small>rpm</small></div></div>
+            <div class="tele"><div class="k">Coolant</div><div class="v"><span id="obdCoolant">—</span> <small>°C</small></div></div>
+            <div class="tele"><div class="k">Intake</div><div class="v"><span id="obdIntake">—</span> <small>°C</small></div></div>
+            <div class="tele"><div class="k">Load</div><div class="v"><span id="obdLoad">—</span> <small>%</small></div></div>
+            <div class="tele"><div class="k">OBD speed</div><div class="v"><span id="obdSpeed">—</span> <small>km/h</small></div></div>
+            <div class="tele"><div class="k">Fuel trim</div><div class="v"><span id="obdTrim">—</span> <small>%</small></div></div>
+          </div>
+          <div class="dtc-line">Stored codes <b id="obdDtc">None</b></div>
+          <div class="micro-note" id="obdMsg" style="margin-top:7px">Not connected.</div>
+        </div>
+
+        <div class="gsec">
+          <div class="card-head"><span class="t">Performance</span><span class="micro">GPS · accelerometer</span></div>
+          <div class="perf-main">
+            <div class="perf-num" id="perfTime">--.--</div>
+            <div class="perf-unit">seconds · 0–100 km/h</div>
+          </div>
+          <div class="perf-row">
+            <div>Best<b id="perfBest">—</b></div>
+            <div>Speed<b id="perfSpeed">0</b></div>
+            <div>G-force<b id="perfG">0.00</b></div>
+          </div>
+          <button class="opt-btn wide" id="perfBtn" onclick="perfStart()">Arm 0–100 run</button>
+          <div class="micro-note" style="margin-top:7px;text-align:center">Arm it while stopped, then accelerate. The timer starts above 2 km/h and stops at 100.</div>
+        </div>
+      </div>
+
+      <div class="gsec" style="margin-top:12px">
+        <div class="card-head"><span class="t">Driver aids</span><span class="micro">K2501</span></div>
+        <div class="aid-row">
+          <button class="opt-btn" id="gDim" onclick="toggleDim()">Night dimming: Auto</button>
+          <button class="opt-btn" id="gMaps" onclick="toggleAutoMaps()">Offline maps: Auto</button>
+          <button class="opt-btn" id="gPack" onclick="downloadMaps()">Cache maps now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OIL SHEET ==================== -->
+  <div class="sheet" id="oilOv">
+    <div class="sheet-card" style="width:540px">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">Log oil change</span>
+        <button class="x" onclick="closeOil()">✕</button>
+      </div>
+      <div class="micro-note">Reset the service counter so the launcher can remind you when the next change is due.</div>
+      <div style="margin-top:10px">
+        <div class="opt-row"><span class="k">Odometer at change</span><input id="oilOdo" class="field" type="number" inputmode="numeric" placeholder="45200"></div>
+        <div class="opt-row"><span class="k">Date</span><input id="oilDate" class="field" type="date"></div>
+        <div class="opt-row"><span class="k">Interval</span><div class="seg">
+          <button id="oi1" onclick="setOilInt(5000,180)">5,000 km</button>
+          <button id="oi2" onclick="setOilInt(10000,365)">10,000 km</button>
+        </div></div>
+      </div>
+      <div class="opt-btn" style="margin-top:14px;text-align:center;padding:10px" onclick="saveOil()">Save service</div>
+    </div>
+  </div>
+
+  <!-- ==================== APP DRAWER ==================== -->
+  <div class="sheet" id="drawerOv">
+    <div class="sheet-card drawer-card">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">All apps</span>
+        <button class="x" onclick="closeDrawer()">✕</button>
+      </div>
+      <div class="micro-note">Everything installed on this head unit. Use “Choose apps” in Settings to control the quick pages.</div>
+      <div class="drawer-grid" id="drawerList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== APP PICKER ==================== -->
+  <div class="sheet" id="appsOv">
+    <div class="sheet-card" style="width:720px">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">Quick pages</span>
+        <button class="x" onclick="closeAppsPicker()">✕</button>
+      </div>
+      <div class="micro-note">Tick an app to show it on the swipe pages. Unticked apps are hidden from the launcher.</div>
+      <div class="ap-grid" id="appsList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS ==================== -->
+  <div class="sheet" id="optsOv">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">Launcher settings</span>
+        <button class="x" onclick="closeOpts()">✕</button>
+      </div>
+      <div>
+        <div class="opt-row"><span class="k">Theme</span><div class="seg">
+          <button id="thAuto" onclick="setTheme('auto')">Auto</button>
+          <button id="thDay" onclick="setTheme('day')">Day</button>
+          <button id="thNight" onclick="setTheme('night')">Night</button>
+        </div></div>
+        <div class="opt-row"><span class="k">Accent</span><div class="swatches" id="accSwatches">
+          <button class="sw" data-accent="blue" style="background:#1C69D4" onclick="setAccent('blue')"></button>
+          <button class="sw" data-accent="violet" style="background:#7B4DFF" onclick="setAccent('violet')"></button>
+          <button class="sw" data-accent="red" style="background:#E4002B" onclick="setAccent('red')"></button>
+          <button class="sw" data-accent="silver" style="background:#AEB8C6" onclick="setAccent('silver')"></button>
+        </div></div>
+        <div class="opt-row"><span class="k">Drive map</span><div class="seg">
+          <button id="mapFullSeg" onclick="setMapBox(false)">Full screen</button>
+          <button id="mapBoxSeg" onclick="setMapBox(true)">In a card</button>
+        </div></div>
+        <div class="opt-row"><span class="k">Screen brightness</span><div class="seg">
+          <button onclick="setBright(0.4)">Low</button><button onclick="setBright(0.7)">Medium</button><button onclick="setBright(1)">High</button>
+        </div></div>
+        <div class="opt-row"><span class="k">Night dimming</span><div class="seg">
+          <button id="dimAuto" onclick="setDim(true)">Auto</button><button id="dimOff" onclick="setDim(false)">Off</button>
+        </div></div>
+        <div class="opt-row"><span class="k">Offline maps</span><div class="seg">
+          <button id="mapsAuto" onclick="setAutoMaps(true)">Auto</button><button id="mapsManual" onclick="setAutoMaps(false)">Manual</button>
+        </div><button class="opt-btn" style="margin-left:8px" onclick="downloadMaps()">Download now</button></div>
+        <div class="opt-row"><span class="k">Driver aids</span><div class="grow"></div>
+          <button class="opt-btn" onclick="voice()">Voice</button>
+          <button class="opt-btn" style="margin-left:7px" onclick="camera()">Camera</button>
+        </div>
+        <div class="opt-row"><span class="k">Garage / telemetry</span><div class="grow"></div>
+          <div class="micro-note" id="obdInfo">Not connected</div>
+          <button class="opt-btn" style="margin-left:10px" onclick="openGarage()">Open</button>
+        </div>
+        <div class="opt-row"><span class="k">Quick pages</span><div class="grow"></div><button class="opt-btn" onclick="openAppsPicker()">Choose apps</button></div>
+        <div class="opt-row"><span class="k">Media bar</span><div class="seg">
+          <button id="mbShow" onclick="setMediaBar(true)">Show</button><button id="mbHide" onclick="setMediaBar(false)">Hide</button>
+        </div></div>
+        <div class="opt-row"><span class="k">Oil service</span><div class="grow"></div>
+          <div style="display:flex;align-items:center;gap:9px">
+            <div class="ring" id="setRing" style="width:32px;height:32px;flex:0 0 32px"><span id="setPct" style="font-size:9.5px">—</span></div>
+            <div class="micro-note" id="oilInfo">—</div>
+          </div>
+          <button class="opt-btn" style="margin-left:10px" onclick="openOil()">Log</button>
+        </div>
+        <div class="opt-row"><span class="k">Device</span><div class="grow"></div><div class="opt-info" id="optInfo">—</div></div>
+        <div class="opt-row"><span class="k">Restart launcher</span><div class="grow"></div><button class="opt-btn" onclick="restartApp()">Restart</button></div>
+        <div class="opt-row"><span class="k">System</span><div class="grow"></div><button class="opt-btn" onclick="Native.settings()">Android settings</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FIRST RUN ==================== -->
+  <div class="setup" id="setup">
+    <div class="setup-card">
+      <div class="setup-top">
+        <div class="setup-logo"><i></i><i></i><i></i></div>
+        <div class="setup-name">APEX <span>DRIVE</span> K2501</div>
+        <div class="setup-dots"><i class="on"></i><i></i><i></i></div>
+      </div>
+
+      <div class="setup-step on" data-step="1">
+        <div class="setup-h">Set your position</div>
+        <div class="setup-sub">Used for live weather and automatic day/night theme. You can change it any time.</div>
+        <div class="city-grid" id="cityGrid">
+          <button class="city" onclick="__st.gps(this)">Use vehicle GPS</button>
+          <button class="city" data-lat="51.5072" data-lon="-0.1276" data-name="London" onclick="__st.city(this)">London</button>
+          <button class="city" data-lat="40.7128" data-lon="-74.0060" data-name="New York" onclick="__st.city(this)">New York</button>
+          <button class="city" data-lat="25.2048" data-lon="55.2708" data-name="Dubai" onclick="__st.city(this)">Dubai</button>
+          <button class="city" data-lat="19.0760" data-lon="72.8777" data-name="Mumbai" onclick="__st.city(this)">Mumbai</button>
+          <button class="city" data-lat="1.3521" data-lon="103.8198" data-name="Singapore" onclick="__st.city(this)">Singapore</button>
+          <button class="city" data-lat="-33.8688" data-lon="151.2093" data-name="Sydney" onclick="__st.city(this)">Sydney</button>
+          <button class="city" data-lat="35.6762" data-lon="139.6503" data-name="Tokyo" onclick="__st.city(this)">Tokyo</button>
+        </div>
+        <div class="setup-search">
+          <input id="citySearch" type="text" placeholder="Search any city…" onkeydown="if(event.key==='Enter')__st.search()">
+          <button class="opt-btn" onclick="__st.search()">Search</button>
+        </div>
+        <div class="setup-msg" id="cityMsg"></div>
+      </div>
+
+      <div class="setup-step" data-step="2">
+        <div class="setup-h">Tune the cockpit</div>
+        <div class="setup-sub">Pick a look. In Auto, the theme follows sunrise and sunset at your location.</div>
+        <div class="setup-row"><span class="k">Theme</span><div class="seg" id="segTheme">
+          <button data-v="auto" onclick="__st.theme('auto')">Auto</button>
+          <button data-v="day" onclick="__st.theme('day')">Day</button>
+          <button data-v="night" onclick="__st.theme('night')">Night</button>
+        </div></div>
+        <div class="setup-row"><span class="k">Accent</span><div class="setup-swatches" id="segAccent">
+          <button class="sw" data-v="blue" style="background:#1C69D4" onclick="__st.accent('blue')"></button>
+          <button class="sw" data-v="violet" style="background:#7B4DFF" onclick="__st.accent('violet')"></button>
+          <button class="sw" data-v="red" style="background:#E4002B" onclick="__st.accent('red')"></button>
+          <button class="sw" data-v="silver" style="background:#AEB8C6" onclick="__st.accent('silver')"></button>
+        </div></div>
+        <div class="setup-row"><span class="k">Drive map</span><div class="seg" id="segMap">
+          <button data-v="0" onclick="__st.map(0)">Full screen</button>
+          <button data-v="1" onclick="__st.map(1)">In a card</button>
+        </div></div>
+      </div>
+
+      <div class="setup-step" data-step="3">
+        <div class="setup-h">Ready to drive</div>
+        <div class="setup-sub">APEX Drive will be available as your home screen whenever the head unit starts.</div>
+        <div class="setup-summary">
+          <div class="srow"><span>Location</span><b id="sumLoc">Vehicle GPS</b></div>
+          <div class="srow"><span>Theme</span><b id="sumTheme">Auto</b></div>
+          <div class="srow"><span>Accent</span><b id="sumAccent">Blue</b></div>
+          <div class="srow"><span>Drive map</span><b id="sumMap">Full screen</b></div>
+        </div>
+      </div>
+
+      <div class="setup-foot">
+        <button class="setup-btn ghost" id="stBack" onclick="__st.prev()">Back</button>
+        <button class="setup-btn" id="stNext" onclick="__st.next()">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+</div>
+
+<script>
+
+/* ==================================================================
+   APEX Drive launcher logic
+   - WebView UI for the K2501 (1024x600, Android 10)
+   - All user-facing strings are English
+   - No religious / region-specific features
+   ================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------- helpers ------------------------- */
+  function $(id) { return document.getElementById(id); }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function setAll(sel, v) {
+    all(sel).forEach(function (e) { if (e.textContent !== String(v)) e.textContent = v; });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function ls(k, d) {
+    try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+  function two(n) { n = Math.floor(n); return n < 10 ? '0' + n : '' + n; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toastMsg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); }, 2600);
+  }
+  window.toast = toast;
+
+  /* --------------------- preview bridge ---------------------- */
+  var PREVIEW = (typeof Native === 'undefined');
+  if (PREVIEW) {
+    window.__simSpeed = 0;
+    window.__simBt = true;
+    window.__simWifi = true;
+    window.Native = {
+      pos: function () { return '51.5072,-0.1276'; },
+      speed: function () { return window.__simSpeed; },
+      heading: function () { return 315; },
+      netState: function () { return 2; },
+      btOn: function () { return !!window.__simBt; },
+      btToggle: function () { window.__simBt = !window.__simBt; return !!window.__simBt; },
+      wifiOn: function () { return !!window.__simWifi; },
+      wifiToggle: function () { window.__simWifi = !window.__simWifi; return !!window.__simWifi; },
+      mediaPrev: function () {}, mediaNext: function () {}, mediaToggle: function () {},
+      apps: function () {
+        return JSON.stringify([
+          { p: 'com.google.android.apps.maps', n: 'Maps' },
+          { p: 'com.google.android.youtube', n: 'YouTube' },
+          { p: 'com.nwd.radio', n: 'Radio' },
+          { p: 'com.android.settings', n: 'Settings' },
+          { p: 'com.android.chrome', n: 'Chrome' },
+          { p: 'com.android.vending', n: 'Play Store' }
+        ]);
+      },
+      icon: function () { return ''; },
+      openApp: function (p) { toast('Opening ' + p); },
+      openMusic: function () { toast('Music'); },
+      map: function () { toast('Maps'); },
+      settings: function () { toast('Settings'); },
+      dial: function () {},
+      camera: function () { toast('Camera'); },
+      voice: function () { toast('Voice command'); },
+      gforce: function () { return 0.08; },
+      obdDevices: function () { return '[]'; },
+      obdConnect: function () { return true; },
+      obdDisconnect: function () {},
+      obdSetAuto: function () {},
+      obdStatus: function () { return '{"state":"off","message":"Preview mode","mac":"","auto":true}'; },
+      obdData: function () { return '{"state":"off","rpm":-1,"coolant":-1,"intake":-1,"load":-1,"speed":-1,"stft":-999,"ltft":-999,"dtc":"","updated":0}'; },
+      tile: function () { return ''; },
+      cacheTile: function () {},
+      forceState: function (s) { if (window.setCarState) window.setCarState(s, s === 'drive' ? 60 : 0); },
+      setBrightness: function () {},
+      setMediaVolume: function () {},
+      mediaVolume: function () { return 50; },
+      appVersion: function () { return '2.1.0'; },
+      restart: function () {},
+      startPack: function () {}, startPackAt: function () {}, packInfo: function () { return '0'; }, closeOverlay: function () {},
+      boxOpen: function () { return false; }, toggleBox: function () {}, openSplit: function () {}
+    };
+  }
+
+  /* --------------------- stage scaling ----------------------- */
+  function scaleStage() {
+    var s = Math.min(window.innerWidth / 1024, window.innerHeight / 600);
+    $('stage').style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', scaleStage);
+  scaleStage();
+
+  /* ------------------------- theme --------------------------- */
+  var themeMode = ls('theme', 'auto');
+  var sunriseMin = null, sunsetMin = null, lastDay = null;
+
+  function evaluateTheme() {
+    var day;
+    if (themeMode === 'day') day = true;
+    else if (themeMode === 'night') day = false;
+    else {
+      var d = new Date();
+      var now = d.getHours() * 60 + d.getMinutes();
+      if (sunriseMin !== null && sunsetMin !== null) day = now >= sunriseMin && now < sunsetMin;
+      else day = now >= 7 * 60 && now < 19 * 60;
+    }
+    document.body.classList.toggle('day', day);
+    document.documentElement.classList.toggle('day', day);
+    applyDim(day);
+    paintAidButtons();
+    if (lastDay !== day) {
+      lastDay = day;
+      clearTiles();
+      if (state === 'drive') setTimeout(function () { drawMap(); }, 30);
+    }
+  }
+  function setTheme(t) {
+    themeMode = (t === 'day' || t === 'night') ? t : 'auto';
+    lsSet('theme', themeMode);
+    evaluateTheme();
+    paintThemeSeg();
+  }
+  window.setTheme = setTheme;
+  function cycleTheme() {
+    setTheme(themeMode === 'auto' ? 'day' : (themeMode === 'day' ? 'night' : 'auto'));
+    toast('Theme: ' + themeMode.charAt(0).toUpperCase() + themeMode.slice(1));
+  }
+  window.cycleTheme = cycleTheme;
+  function paintThemeSeg() {
+    [['auto', 'thAuto'], ['day', 'thDay'], ['night', 'thNight']].forEach(function (p) {
+      var el = $(p[1]); if (el) el.classList.toggle('on', themeMode === p[0]);
+    });
+    all('#segTheme button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-v') === themeMode);
+    });
+  }
+
+  /* ------------------------- accent -------------------------- */
+  var ACCENTS = {
+    blue:   ['#1C69D4', '#5FA8FF', 'Motorsport Blue'],
+    violet: ['#7B4DFF', '#B49BFF', 'Motorsport Violet'],
+    red:    ['#E4002B', '#FF6B7E', 'Motorsport Red'],
+    silver: ['#AEB8C6', '#E3E9F2', 'Alpine Silver']
+  };
+  var accentKey = ls('accent', 'blue');
+  function rgba(hex, a) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function applyAccent(key) {
+    if (!ACCENTS[key]) key = 'blue';
+    accentKey = key;
+    var c = ACCENTS[key][0], c2 = ACCENTS[key][1];
+    var st = document.body.style;
+    st.setProperty('--accent', c);
+    st.setProperty('--accent2', c2);
+    st.setProperty('--accent-soft', rgba(c, 0.16));
+    st.setProperty('--accent-line', rgba(c, 0.44));
+    st.setProperty('--accent-glow', rgba(c, 0.30));
+    paintAccent();
+  }
+  function setAccent(key) {
+    accentKey = ACCENTS[key] ? key : 'blue';
+    lsSet('accent', accentKey);
+    applyAccent(accentKey);
+    if (S) paintSetup();
+  }
+  window.setAccent = setAccent;
+  function paintAccent() {
+    all('[data-accent]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-accent') === accentKey);
+    });
+    all('#segAccent [data-v]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-v') === accentKey);
+    });
+  }
+
+  /* ---------------- instrument cluster ---------------- */
+  var clusterSpeed = 0;
+
+  function buildGauge() {
+    var g = $('gaugeTicks');
+    if (!g || g.childNodes.length) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    for (var i = 0; i <= 22; i++) {
+      var v = i * 10, major = (i % 4 === 0);
+      var ang = -135 + (v / 220) * 270;
+      var ln = document.createElementNS(NS, 'line');
+      ln.setAttribute('x1', '120');
+      ln.setAttribute('y1', major ? '15' : '20');
+      ln.setAttribute('x2', '120');
+      ln.setAttribute('y2', major ? '27' : '25');
+      ln.setAttribute('stroke-width', major ? '1.6' : '1');
+      if (major) ln.setAttribute('class', 'major');
+      ln.setAttribute('transform', 'rotate(' + ang + ' 120 120)');
+      g.appendChild(ln);
+    }
+    [0, 40, 80, 120, 160, 200].forEach(function (v) {
+      var a = (-135 + (v / 220) * 270) * Math.PI / 180;
+      var tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', (120 + Math.sin(a) * 68).toFixed(1));
+      tx.setAttribute('y', (120 - Math.cos(a) * 68 + 3).toFixed(1));
+      tx.setAttribute('text-anchor', 'middle');
+      tx.textContent = v;
+      g.appendChild(tx);
+    });
+  }
+
+  function updateCluster(v) {
+    var spd = Number(v);
+    if (!isFinite(spd) || spd < 0) spd = 0;
+    if (spd > 220) spd = 220;
+    clusterSpeed = spd;
+    var needle = $('gaugeNeedle');
+    if (needle) needle.style.transform = 'rotate(' + (-135 + (spd / 220) * 270) + 'deg)';
+    var arc = $('gaugeArc');
+    if (arc) arc.style.strokeDasharray = ((spd / 220) * 466.5).toFixed(1) + ' 622';
+    var gs = $('gaugeSpeed'); if (gs) gs.textContent = Math.round(spd);
+    var s2 = $('speed2'); if (s2) s2.textContent = Math.round(spd);
+    var bar = $('dSpeedBar'); if (bar) bar.style.width = Math.min(100, Math.round(spd / 180 * 100)) + '%';
+    var gear = (state === 'drive') ? 'D' : 'P';
+    var gg = $('gaugeGear'); if (gg) gg.textContent = gear;
+    var dg = $('dGear'); if (dg) dg.textContent = gear;
+  }
+
+  /* ------------------------ location ------------------------- */
+  var LOC = {
+    lat: parseFloat(ls('loc_lat', 'NaN')),
+    lon: parseFloat(ls('loc_lon', 'NaN')),
+    name: ls('loc_name', ''),
+    gps: ls('loc_gps', '1') === '1'
+  };
+  function validPos(lat, lon) {
+    return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 &&
+      !(Math.abs(lat) < 0.001 && Math.abs(lon) < 0.001);
+  }
+  function vehiclePos() {
+    try {
+      var p = Native.pos() || '';
+      if (p.indexOf(',') > 0) {
+        var a = p.split(',');
+        var la = parseFloat(a[0]), lo = parseFloat(a[1]);
+        if (validPos(la, lo)) return { lat: la, lon: lo, name: 'Vehicle GPS' };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function curPos() {
+    if (LOC.gps) {
+      var v = vehiclePos();
+      if (v) return v;
+    }
+    if (validPos(LOC.lat, LOC.lon)) {
+      return { lat: LOC.lat, lon: LOC.lon, name: LOC.name || 'Saved location' };
+    }
+    return null;
+  }
+  function saveLoc(lat, lon, name, gps) {
+    LOC.lat = lat; LOC.lon = lon; LOC.name = name || ''; LOC.gps = !!gps;
+    lsSet('loc_lat', lat); lsSet('loc_lon', lon); lsSet('loc_name', LOC.name); lsSet('loc_gps', gps ? '1' : '0');
+  }
+
+  /* ------------------------- clock --------------------------- */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function tickClock() {
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var pm = h >= 12;
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    var hm = h12 + ':' + two(m);
+    setAll('.js-clock', hm);
+    setAll('.js-ampm', pm ? 'PM' : 'AM');
+    setAll('.js-date', DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()]);
+    var g = $('greet');
+    if (g) g.textContent = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+    evaluateTheme();
+  }
+
+  /* ------------------------ weather -------------------------- */
+  var CODES = {
+    0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
+    45: 'Fog', 48: 'Fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Drizzle',
+    61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
+    71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
+    80: 'Showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm'
+  };
+  function codeText(c) { return CODES[c] || '—'; }
+  function wxEmoji(c) {
+    c = parseInt(c, 10);
+    if (c === 0) return '☀';
+    if (c === 1 || c === 2) return '⛅';
+    if (c === 3) return '☁';
+    if (c === 45 || c === 48) return '🌫';
+    if (c >= 51 && c <= 67) return '🌧';
+    if (c >= 71 && c <= 77) return '❄';
+    if (c >= 80 && c <= 82) return '🌦';
+    if (c >= 95) return '⛈';
+    return '☁';
+  }
+  function fmtHM(iso) {
+    if (!iso) return null;
+    var t = iso.split('T')[1];
+    if (!t) return null;
+    var p = t.split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
+  function renderForecast(daily) {
+    var list = $('fcList');
+    if (!list || !daily || !daily.time) return;
+    var html = '';
+    var n = Math.min(daily.time.length, 6);
+    for (var i = 0; i < n; i++) {
+      var dt = new Date(daily.time[i] + 'T00:00:00');
+      var label = i === 0 ? 'Today' : (i === 1 ? 'Tomorrow' : DAYS[dt.getDay()].slice(0, 3));
+      var code = daily.weather_code ? daily.weather_code[i] : 0;
+      var mx = Math.round(daily.temperature_2m_max[i]);
+      var mn = Math.round(daily.temperature_2m_min[i]);
+      var rain = daily.precipitation_probability_max ? (daily.precipitation_probability_max[i] || 0) : 0;
+      html += '<div class="fc-row"><span class="fc-day">' + esc(label) + '</span>' +
+              '<span class="fc-e">' + wxEmoji(code) + '</span>' +
+              '<span class="fc-p">' + rain + '%</span>' +
+              '<span class="fc-t">' + mx + '° <span>/ ' + mn + '°</span></span></div>';
+    }
+    list.innerHTML = html;
+  }
+  function setWeatherEmpty() {
+    setAll('.js-temp', '--°');
+    setAll('.js-cond', 'Weather offline');
+    setAll('.js-wx-ico', '☁');
+    setAll('.js-loc', 'No location');
+    setAll('#wxChipIco, #wxChipIco2', '☁');
+    setAll('#wxChipTxt, #wxChipTxt2', '--°');
+  }
+  var weatherTimer = null;
+  function loadWeather() {
+    var p = curPos();
+    if (!p) { setWeatherEmpty(); return; }
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon +
+      '&current=temperature_2m,weather_code' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+      '&timezone=auto&forecast_days=6';
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.current) { setWeatherEmpty(); return; }
+      var t = Math.round(j.current.temperature_2m);
+      var code = j.current.weather_code;
+      var emoji = wxEmoji(code);
+      setAll('.js-temp', t + '°');
+      setAll('.js-cond', codeText(code));
+      setAll('.js-wx-ico', emoji);
+      setAll('.js-loc', p.name);
+      setAll('#wxChipIco, #wxChipIco2', emoji);
+      setAll('#wxChipTxt, #wxChipTxt2', t + '°');
+      renderForecast(j.daily);
+      if (j.daily && j.daily.sunrise && j.daily.sunset) {
+        sunriseMin = fmtHM(j.daily.sunrise[0]);
+        sunsetMin = fmtHM(j.daily.sunset[0]);
+        evaluateTheme();
+      }
+    }).catch(function () { setWeatherEmpty(); });
+  }
+  window.loadWeather = loadWeather;
+
+  /* -------------------------- trip --------------------------- */
+  var tripKm = parseFloat(ls('trip_km', '0')) || 0;
+  var tripSec = parseFloat(ls('trip_sec', '0')) || 0;
+  var tripMax = parseFloat(ls('trip_max', '0')) || 0;
+  var lastTripLat = null, lastTripLon = null;
+
+  function distKm(a1, o1, a2, o2) {
+    var R = 6371, dA = (a2 - a1) * Math.PI / 180, dO = (o2 - o1) * Math.PI / 180;
+    var x = Math.sin(dA / 2) * Math.sin(dA / 2) +
+      Math.cos(a1 * Math.PI / 180) * Math.cos(a2 * Math.PI / 180) *
+      Math.sin(dO / 2) * Math.sin(dO / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function tripTick(lat, lon, spd) {
+    if (lastTripLat !== null) {
+      var d = distKm(lastTripLat, lastTripLon, lat, lon);
+      if (d > 0.003 && d < 1) {
+        tripKm += d;
+        oilSince += d;
+        lsSet('oil_since', oilSince.toFixed(2));
+      }
+    }
+    lastTripLat = lat; lastTripLon = lon;
+    tripSec += 2.5;
+    if (spd > tripMax) tripMax = spd;
+    lsSet('trip_km', tripKm.toFixed(3));
+    lsSet('trip_sec', tripSec.toFixed(1));
+    lsSet('trip_max', tripMax.toFixed(1));
+    paintTrip();
+  }
+  function paintTrip() {
+    var km = tripKm < 10 ? tripKm.toFixed(1) : String(Math.round(tripKm));
+    setAll('.js-trip-km', km);
+    var hrs = tripSec / 3600;
+    var avg = (hrs > 0.02 && tripKm > 0.05) ? Math.round(tripKm / hrs) : 0;
+    setAll('.js-trip-avg', avg);
+    var mins = Math.floor(tripSec / 60);
+    var time = mins < 60 ? (mins + 'm') : (Math.floor(mins / 60) + 'h ' + two(mins % 60) + 'm');
+    setAll('.js-trip-time', time);
+  }
+  window.resetTrip = function () {
+    tripKm = 0; tripSec = 0; tripMax = 0;
+    lastTripLat = null; lastTripLon = null;
+    lsSet('trip_km', '0'); lsSet('trip_sec', '0'); lsSet('trip_max', '0');
+    paintTrip();
+    toast('Trip reset');
+  };
+
+  /* ----------------------- oil service ----------------------- */
+  var oilBase = parseFloat(ls('oil_base', '0')) || 0;
+  var oilSince = parseFloat(ls('oil_since', '0')) || 0;
+  var oilDate = ls('oil_date', '');
+  var oilIntKm = parseFloat(ls('oil_int_km', '5000')) || 5000;
+  var oilIntDays = parseFloat(ls('oil_int_days', '180')) || 180;
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  }
+  function paintOil() {
+    var has = !!oilDate;
+    var pct = 0, remKm = 0, remDays = 0, late = false;
+    if (has) {
+      remKm = Math.round(oilIntKm - oilSince);
+      var used = Math.floor((Date.now() - new Date(oilDate + 'T00:00:00').getTime()) / 86400000);
+      remDays = Math.round(oilIntDays - used);
+      late = (remKm <= 0 || remDays <= 0);
+      pct = clamp(Math.round((remKm / oilIntKm) * 100), 0, 100);
+    }
+    var col = late ? '#EF4444' : (pct < 25 ? '#F5B942' : ACCENTS[accentKey][0]);
+    var ring = $('oilRing'), setRing = $('setRing');
+    if (ring) ring.style.background = 'conic-gradient(' + col + ' 0 ' + pct + '%, rgba(140,160,190,.22) ' + pct + '% 100%)';
+    if (setRing) setRing.style.background = 'conic-gradient(' + col + ' 0 ' + pct + '%, rgba(140,160,190,.22) ' + pct + '% 100%)';
+    var pctTxt = has ? (late ? '!' : pct + '%') : '—';
+    setAll('#oilPct, #setPct', pctTxt);
+    var title = $('oilTitle');
+    if (title) title.textContent = has ? (late ? 'Service due' : 'Oil life') : 'Oil life';
+    var sub = $('oilSub');
+    if (sub) sub.innerHTML = has
+      ? (late ? 'Overdue by <b>' + Math.abs(remKm).toLocaleString('en') + ' km</b>'
+              : '<b>' + remKm.toLocaleString('en') + ' km</b> · ' + remDays + ' days left')
+      : 'Not logged yet';
+    var info = $('oilInfo');
+    if (info) info.textContent = has ? (late ? 'Overdue' : (remKm.toLocaleString('en') + ' km · ' + remDays + ' days')) : 'Not logged';
+    var bar = $('oilBar');
+    if (bar) bar.style.width = (has ? pct : 0) + '%';
+    paintOilSeg();
+  }
+  function paintOilSeg() {
+    var a = $('oi1'), b = $('oi2');
+    if (a) a.classList.toggle('on', oilIntKm <= 5000);
+    if (b) b.classList.toggle('on', oilIntKm > 5000);
+  }
+  window.openOil = function () {
+    var od = $('oilOdo'), dt = $('oilDate');
+    if (od) od.value = oilBase ? Math.round(oilBase) : '';
+    if (dt) dt.value = oilDate || todayISO();
+    paintOilSeg();
+    $('oilOv').classList.add('on');
+  };
+  window.closeOil = function () { $('oilOv').classList.remove('on'); };
+  window.setOilInt = function (km, days) { oilIntKm = km; oilIntDays = days; paintOilSeg(); };
+  window.saveOil = function () {
+    var od = $('oilOdo'), dt = $('oilDate');
+    oilBase = parseFloat(od && od.value ? od.value : '0') || 0;
+    oilDate = (dt && dt.value) ? dt.value : todayISO();
+    oilSince = 0;
+    lsSet('oil_base', oilBase);
+    lsSet('oil_date', oilDate);
+    lsSet('oil_since', '0');
+    lsSet('oil_int_km', oilIntKm);
+    lsSet('oil_int_days', oilIntDays);
+    closeOil();
+    paintOil();
+    toast('Oil change saved');
+  };
+
+  /* ------------------------- state --------------------------- */
+  var state = 'park';
+  window.setCarState = function (s, spd) {
+    if (s === 'idle') s = 'park';
+    state = s;
+    var park = $('park'), drive = $('drive');
+    if (park) park.classList.toggle('on', s === 'park');
+    if (drive) drive.classList.toggle('on', s === 'drive');
+    var mt = $('modeTag'); if (mt) mt.textContent = s === 'drive' ? 'DRIVING' : 'PARKED';
+    var mt2 = $('modeTag2'); if (mt2) mt2.textContent = s === 'drive' ? 'DRIVING' : 'PARKED';
+    if (typeof spd === 'number') window.setSpeed(spd);
+    else updateCluster(clusterSpeed);
+    if (s === 'drive') setTimeout(function () { tickMap(); }, 60);
+  };
+  window.setSpeed = function (v) { updateCluster(v); };
+  function toggleState() {
+    try { Native.forceState(state === 'drive' ? 'park' : 'drive'); } catch (e) {}
+  }
+  window.toggleState = toggleState;
+
+  /* ------------------------- map ----------------------------- */
+  var MAPZ = 16, TILE = 256, tileEls = {};
+  var northUp = false, heading = -1, lastRot = 0;
+  var mapFlat = ls('map_flat', '0') === '1';
+  var mapBox = ls('map_box', '0') === '1';
+  var curLat = null, curLon = null, haveFix = false;
+  var mapRetry = null;
+
+  function clearTiles() {
+    for (var k in tileEls) {
+      if (tileEls[k].parentNode) tileEls[k].parentNode.removeChild(tileEls[k]);
+    }
+    tileEls = {};
+  }
+  function lngToPx(lon) { return (lon + 180) / 360 * TILE * Math.pow(2, MAPZ); }
+  function latToPy(lat) {
+    var s = Math.sin(lat * Math.PI / 180);
+    return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * TILE * Math.pow(2, MAPZ);
+  }
+  function themeName() { return document.body.classList.contains('day') ? 'light' : 'dark'; }
+  function netTileUrl(z, x, y) {
+    var style = themeName() === 'light' ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
+    return 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/' + style + '/MapServer/tile/' + z + '/' + y + '/' + x;
+  }
+  function localTileUrl(z, x, y) {
+    try { return Native.tile(themeName(), z, x, y) || ''; } catch (e) { return ''; }
+  }
+  function drawMap(lat, lon) {
+    if (!isFinite(lat) || !isFinite(lon)) {
+      var p = curPos();
+      if (!p) return;
+      lat = p.lat; lon = p.lon;
+    }
+    var box = $('mapbox'), layer = $('tiles');
+    if (!box || !layer) return;
+    var W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) {
+      if (mapRetry) clearTimeout(mapRetry);
+      mapRetry = setTimeout(function () { drawMap(lat, lon); }, 250);
+      return;
+    }
+    var left = lngToPx(lon) - W / 2, top = latToPy(lat) - H / 2;
+    var pad = 3;
+    var x0 = Math.floor(left / TILE) - pad, y0 = Math.floor(top / TILE) - pad;
+    var x1 = Math.floor((left + W) / TILE) + pad, y1 = Math.floor((top + H) / TILE) + pad;
+    var n = Math.pow(2, MAPZ), seen = {};
+    for (var tx = x0; tx <= x1; tx++) {
+      for (var ty = y0; ty <= y1; ty++) {
+        if (ty < 0 || ty >= n) continue;
+        var k = tx + '_' + ty; seen[k] = 1;
+        var img = tileEls[k];
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'mtile';
+          img._x = (((tx % n) + n) % n); img._y = ty; img._z = MAPZ;
+          img._tries = 0;
+          img._local = localTileUrl(MAPZ, img._x, ty);
+          img._net = !img._local;
+          img.src = img._local || netTileUrl(MAPZ, img._x, ty);
+          img.onerror = function () { tileFail(this); };
+          img.onload = function () { tileOk(this); };
+          layer.appendChild(img);
+          tileEls[k] = img;
+        }
+        img.style.left = Math.round(tx * TILE - left) + 'px';
+        img.style.top = Math.round(ty * TILE - top) + 'px';
+      }
+    }
+    for (var d in tileEls) {
+      if (!seen[d]) {
+        if (tileEls[d].parentNode) tileEls[d].parentNode.removeChild(tileEls[d]);
+        delete tileEls[d];
+      }
+    }
+    var ng = $('nogps');
+    if (ng) ng.style.display = 'none';
+  }
+  function tileFail(im) {
+    if (!im.parentNode) return;
+    if (!im._net) { im._net = true; im.src = netTileUrl(im._z, im._x, im._y); return; }
+    if (im._tries >= 5) return;
+    im._tries++;
+    setTimeout(function () {
+      if (im.parentNode) im.src = netTileUrl(im._z, im._x, im._y) + '?r=' + im._tries;
+    }, 1000 * im._tries);
+  }
+  function tileOk(im) {
+    if (im._net && im._tries === 0) {
+      try { Native.cacheTile(themeName(), im._z, im._x, im._y); } catch (e) {}
+    }
+  }
+  function healTiles() {
+    for (var k in tileEls) {
+      var im = tileEls[k];
+      if (im.complete && im.naturalWidth === 0) tileFail(im);
+    }
+  }
+  setInterval(healTiles, 10000);
+  window.addEventListener('online', healTiles);
+
+  function paintTilt() {
+    var lb = $('tiltLbl'), btn = $('maptilt');
+    if (lb) lb.textContent = mapFlat ? '2D' : '3D';
+    if (btn) btn.classList.toggle('on', mapFlat);
+  }
+  function toggleTilt() {
+    mapFlat = !mapFlat;
+    lsSet('map_flat', mapFlat ? '1' : '0');
+    paintTilt();
+    applyHeading();
+    drawMap();
+  }
+  window.toggleTilt = toggleTilt;
+
+  function applyHeading() {
+    var rot = $('rot'), car = $('car');
+    if (!rot || !car) return;
+    var h = heading < 0 ? 0 : heading;
+    var target = northUp ? 0 : -h;
+    var d = target - lastRot;
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    lastRot = lastRot + d;
+    rot.style.transform = mapFlat
+      ? 'rotate(' + lastRot + 'deg) scale(1.75)'
+      : 'perspective(1100px) rotateX(50deg) rotate(' + lastRot + 'deg) scale(1.75)';
+    car.style.transform = northUp ? 'rotate(' + h + 'deg)' : 'rotate(0deg)';
+  }
+  function toggleCompass() {
+    northUp = !northUp;
+    var c = $('compass');
+    if (c) c.classList.toggle('on', !northUp);
+    applyHeading();
+  }
+  window.toggleCompass = toggleCompass;
+  window.setHeadingTest = function (d) { heading = d; applyHeading(); };
+  window.redrawMap = function () { drawMap(haveFix ? curLat : (curPos() ? curPos().lat : null), haveFix ? curLon : (curPos() ? curPos().lon : null)); };
+
+  function tickMap() {
+    if (state !== 'drive' && !mapBox) { /* keep updating only when visible */ }
+    var p = curPos();
+    if (p) {
+      curLat = p.lat; curLon = p.lon; haveFix = true;
+    }
+    try { var h = Native.heading(); if (h >= 0) heading = h; } catch (e) {}
+    var spd = 0; try { spd = Native.speed(); } catch (e) {}
+    var ng = $('nogps'), car = $('car');
+    var ok = haveFix && curLat !== null;
+    if (ng) ng.style.display = ok ? 'none' : 'flex';
+    if (car) car.style.display = ok ? 'block' : 'none';
+    if (ok) {
+      drawMap(curLat, curLon);
+      try { tripTick(curLat, curLon, spd); } catch (e) {}
+    }
+    updateCluster(spd);
+    applyHeading();
+  }
+  setInterval(tickMap, 2500);
+  window.addEventListener('online', function () { drawMap(); });
+
+  /* ------------------------- apps ---------------------------- */
+  var appList = [];
+  var hiddenApps = {};
+  try {
+    var hh = JSON.parse(ls('hidden_apps', '[]'));
+    for (var hi = 0; hi < hh.length; hi++) hiddenApps[hh[hi]] = 1;
+  } catch (e) {}
+  var EXCLUDE = {
+    'com.android.dialer': 1, 'com.android.contacts': 1, 'com.android.camera2': 1,
+    'com.android.camera': 1, 'com.google.android.dialer': 1, 'com.android.phone': 1,
+    'com.google.android.contacts': 1, 'com.sec.android.app.camera': 1,
+    'org.smarttube.stable': 1, 'com.nwd.radio': 1, 'com.google.android.apps.maps': 1,
+    'com.google.android.apps.youtube.music': 1, 'sa.hudhud.maps': 1,
+    'com.android.settings': 1, 'com.apexdrive.k2501': 1
+  };
+
+  function loadApps() {
+    try {
+      var list = JSON.parse(Native.apps() || '[]');
+      if (list && list.length) appList = list;
+    } catch (e) { appList = []; }
+    fillPages();
+    if ($('drawerOv').classList.contains('on')) openDrawer();
+    if ($('appsOv').classList.contains('on')) openAppsPicker();
+  }
+  function findPkg(words) {
+    for (var i = 0; i < appList.length; i++) {
+      var p = (appList[i].p || '').toLowerCase();
+      for (var j = 0; j < words.length; j++) if (p.indexOf(words[j]) >= 0) return appList[i].p;
+    }
+    return null;
+  }
+  function openApp(p) { try { Native.openApp(p); } catch (e) { toast('Could not open app'); } }
+  window.openApp = openApp;
+  window.openNav = function () {
+    var p = findPkg(['hudhud']) || findPkg(['maps']) || findPkg(['nav']);
+    if (p) openApp(p); else Native.map();
+  };
+  window.openMusic = function () { try { Native.openMusic(); } catch (e) {} };
+  window.openPhone = function () {
+    try { Native.dial(); } catch (e) { toast('No phone app found'); }
+  };
+  window.openRadio = function () {
+    var p = findPkg(['radio']);
+    if (p) openApp(p); else toast('No radio app found');
+  };
+  window.openYouTube = function () {
+    var p = findPkg(['smarttube', 'youtube']);
+    if (p) openApp(p); else toast('No video app found');
+  };
+
+  function saveHidden() {
+    var arr = [];
+    for (var k in hiddenApps) if (hiddenApps[k]) arr.push(k);
+    lsSet('hidden_apps', JSON.stringify(arr));
+  }
+  function fillPages() {
+    var pages = [$('page1'), $('page2')];
+    var picked = [];
+    for (var i = 0; i < appList.length && picked.length < 12; i++) {
+      var a = appList[i];
+      if (!a || !a.p) continue;
+      if (EXCLUDE[a.p] || hiddenApps[a.p]) continue;
+      if (a.p === 'com.apexdrive.k2501') continue;
+      picked.push(a);
+    }
+    var idx = 0;
+    for (var k = 0; k < pages.length; k++) {
+      var pg = pages[k];
+      if (!pg) continue;
+      pg.innerHTML = '';
+      for (var s = 0; s < 6; s++) {
+        var app = picked[idx++];
+        if (!app) break;
+        var btn = document.createElement('button');
+        btn.className = 'tile';
+        var html = '';
+        try { var ic = Native.icon(app.p) || ''; } catch (e) { ic = ''; }
+        if (ic) html += '<span class="tile-ico"><img class="appico" src="' + ic + '" alt=""></span>';
+        else html += '<span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></span>';
+        html += '<span class="lbl">' + esc(app.n || app.p) + '</span>';
+        btn.innerHTML = html;
+        (function (pkg) { btn.onclick = function () { openApp(pkg); }; })(app.p);
+        pg.appendChild(btn);
+      }
+    }
+  }
+  window.rebuildApps = loadApps;
+
+  window.openDrawer = function () {
+    var list = $('drawerList');
+    if (!list) return;
+    if (!appList.length) loadApps();
+    var html = '';
+    for (var i = 0; i < appList.length; i++) {
+      var a = appList[i];
+      if (!a || !a.p || a.p === 'com.apexdrive.k2501') continue;
+      var ic = '';
+      try { ic = Native.icon(a.p) || ''; } catch (e) {}
+      html += '<button class="dapp" onclick="openApp(\'' + esc(a.p) + '\')">' +
+              (ic ? '<img src="' + ic + '" alt="">' : '<svg viewBox="0 0 24 24" style="width:42px;height:42px;stroke:var(--text2);fill:none;stroke-width:1.6"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>') +
+              '<span class="n">' + esc(a.n || a.p) + '</span></button>';
+    }
+    list.innerHTML = html || '<div class="micro" style="padding:18px">No apps found.</div>';
+    $('drawerOv').classList.add('on');
+  };
+  window.closeDrawer = function () { $('drawerOv').classList.remove('on'); };
+
+  window.openAppsPicker = function () {
+    var list = $('appsList');
+    if (!list) return;
+    var html = '';
+    for (var i = 0; i < appList.length; i++) {
+      var a = appList[i];
+      if (!a || !a.p || EXCLUDE[a.p] || a.p === 'com.apexdrive.k2501') continue;
+      var off = !!hiddenApps[a.p];
+      var ic = '';
+      try { ic = Native.icon(a.p) || ''; } catch (e) {}
+      html += '<div class="ap-row' + (off ? ' off' : '') + '" data-p="' + esc(a.p) + '" onclick="toggleAppVis(this.dataset.p)">' +
+              (ic ? '<img class="ap-ico" src="' + ic + '" alt="">' : '<div class="ap-ico"></div>') +
+              '<span class="ap-name">' + esc(a.n || a.p) + '</span>' +
+              '<span class="ap-chk' + (off ? '' : ' on') + '">✓</span></div>';
+    }
+    list.innerHTML = html || '<div class="micro" style="padding:18px">No apps found.</div>';
+    $('appsOv').classList.add('on');
+  };
+  window.closeAppsPicker = function () { $('appsOv').classList.remove('on'); };
+  window.toggleAppVis = function (p) {
+    if (hiddenApps[p]) delete hiddenApps[p]; else hiddenApps[p] = 1;
+    saveHidden();
+    fillPages();
+    openAppsPicker();
+  };
+
+  /* --------------------- pager / swipe ----------------------- */
+  (function pagerSwipe() {
+    var pager = $('pager'), pages = $('pages');
+    if (!pager || !pages) return;
+    var page = 0, startX = 0, lastDx = 0, dragging = false, dragged = false;
+    function paintDots() {
+      var dots = all('#dots i');
+      dots.forEach(function (d, i) { d.className = (i === page) ? 'on' : ''; });
+    }
+    function go(dx) {
+      if (dx < -45 && page < 2) page++;
+      else if (dx > 45 && page > 0) page--;
+      pages.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1)';
+      pages.style.transform = 'translateX(' + (-page * 33.3333) + '%)';
+      paintDots();
+    }
+    pager.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
+      startX = e.touches[0].clientX; lastDx = 0; dragging = true; dragged = false;
+      pages.style.transition = 'none';
+    }, { passive: true });
+    pager.addEventListener('touchmove', function (e) {
+      if (!dragging || !e.touches || !e.touches.length) return;
+      lastDx = e.touches[0].clientX - startX;
+      if (Math.abs(lastDx) > 8) {
+        dragged = true;
+        if (e.cancelable) e.preventDefault();
+      }
+      pages.style.transform = 'translateX(' + (-page * 33.3333) + '%) translateX(' + lastDx + 'px)';
+    }, { passive: false });
+    pager.addEventListener('click', function (e) {
+      if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
+    }, true);
+    pager.addEventListener('touchend', function (e) {
+      var dx = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX - startX : lastDx;
+      dragging = false; go(dx);
+    });
+    pager.addEventListener('touchcancel', function () { dragging = false; go(lastDx); });
+    if (PREVIEW) {
+      pager.addEventListener('mousedown', function (e) { startX = e.clientX; dragging = true; pages.style.transition = 'none'; e.preventDefault(); });
+      window.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        pages.style.transform = 'translateX(' + (-page * 33.3333) + '%) translateX(' + (e.clientX - startX) + 'px)';
+      });
+      window.addEventListener('mouseup', function (e) {
+        if (!dragging) return;
+        dragging = false; go(e.clientX - startX);
+      });
+    }
+  })();
+
+  /* ------------------- network / radios ---------------------- */
+  function net() {
+    var st = -1;
+    try { st = Native.netState(); } catch (e) { st = navigator.onLine ? 2 : 0; }
+    var cls = st === 2 ? '' : (st === 1 ? 'warn' : 'offline');
+    ['netDot', 'netDot2'].forEach(function (id) {
+      var d = $(id);
+      if (d) d.className = 'led' + (cls ? ' ' + cls : '');
+    });
+  }
+  window.addEventListener('online', net);
+  window.addEventListener('offline', net);
+  net();
+  setInterval(net, 60000);
+
+  function paintBt(on) {
+    var b = $('btBtn');
+    if (b) b.classList.toggle('on', !!on);
+  }
+  function paintWifi(on) {
+    var b = $('wifiBtn');
+    if (b) b.classList.toggle('on', !!on);
+  }
+  window.toggleBt = function () {
+    var on = false;
+    try { on = Native.btToggle(); } catch (e) {}
+    paintBt(on);
+    setTimeout(function () { try { paintBt(Native.btOn()); } catch (e) {} }, 1200);
+  };
+  window.toggleWifi = function () {
+    var on = false;
+    try { on = Native.wifiToggle(); } catch (e) {}
+    paintWifi(on);
+    setTimeout(function () { try { paintWifi(Native.wifiOn()); } catch (e) {} }, 2000);
+  };
+  try { paintBt(Native.btOn()); } catch (e) {}
+  try { paintWifi(Native.wifiOn()); } catch (e) {}
+  setInterval(function () { try { paintBt(Native.btOn()); } catch (e) {} }, 15000);
+  setInterval(function () { try { paintWifi(Native.wifiOn()); } catch (e) {} }, 15000);
+
+  /* --------------------- media controls ---------------------- */
+  window.mediaPrev = function () { try { Native.mediaPrev(); } catch (e) {} };
+  window.mediaNext = function () { try { Native.mediaNext(); } catch (e) {} };
+  window.mediaToggle = function () { try { Native.mediaToggle(); } catch (e) {} };
+
+  /* ----------------------- settings -------------------------- */
+  function paintMediaBar() {
+    var on = ls('media_bar', '1') === '1';
+    document.body.classList.toggle('nomed', !on);
+    var a = $('mbShow'), b = $('mbHide');
+    if (a) a.classList.toggle('on', on);
+    if (b) b.classList.toggle('on', !on);
+  }
+  window.setMediaBar = function (on) { lsSet('media_bar', on ? '1' : '0'); paintMediaBar(); };
+  function applyMapBox() {
+    document.body.classList.toggle('map-box', !!mapBox);
+    var a = $('mapFullSeg'), b = $('mapBoxSeg');
+    if (a) a.classList.toggle('on', !mapBox);
+    if (b) b.classList.toggle('on', !!mapBox);
+    all('#segMap [data-v]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === (mapBox ? '1' : '0')); });
+    if (state === 'drive') setTimeout(function () { drawMap(); }, 60);
+  }
+  window.setMapBox = function (on) { mapBox = !!on; lsSet('map_box', mapBox ? '1' : '0'); applyMapBox(); };
+  window.setBright = function (v) { try { Native.setBrightness(v); } catch (e) {} };
+  window.restartApp = function () { try { Native.restart(); } catch (e) {} };
+  window.closeOpts = function () { $('optsOv').classList.remove('on'); };
+
+  /* ------------------- driver aids / garage ------------------ */
+  var dimAuto = ls('dim_auto', '1') === '1';
+  var mapsAuto = ls('maps_auto', '1') === '1';
+  var lastPack = parseFloat(ls('pack_last', '0')) || 0;
+  var dimApplied = -1;
+
+  function applyDim(day) {
+    if (!dimAuto) return;
+    var v = day ? 0.9 : 0.32;
+    if (Math.abs(v - dimApplied) < 0.01) return;
+    dimApplied = v;
+    try { Native.setBrightness(v); } catch (e) {}
+  }
+
+  function paintAidButtons() {
+    var a = $('dimAuto'), b = $('dimOff');
+    if (a) a.classList.toggle('on', dimAuto);
+    if (b) b.classList.toggle('on', !dimAuto);
+    var c = $('mapsAuto'), d = $('mapsManual');
+    if (c) c.classList.toggle('on', mapsAuto);
+    if (d) d.classList.toggle('on', !mapsAuto);
+    var g1 = $('gDim'), g2 = $('gMaps');
+    if (g1) {
+      g1.textContent = 'Night dimming: ' + (dimAuto ? 'Auto' : 'Off');
+      g1.classList.toggle('off', !dimAuto);
+    }
+    if (g2) {
+      g2.textContent = 'Offline maps: ' + (mapsAuto ? 'Auto' : 'Manual');
+      g2.classList.toggle('off', !mapsAuto);
+    }
+  }
+
+  window.setDim = function (on) {
+    dimAuto = !!on;
+    lsSet('dim_auto', dimAuto ? '1' : '0');
+    dimApplied = -1;
+    document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
+    applyDim(document.body.classList.contains('day'));
+    paintAidButtons();
+    toast('Night dimming: ' + (dimAuto ? 'Auto' : 'Off'));
+  };
+  window.toggleDim = function () { setDim(!dimAuto); };
+
+  window.setAutoMaps = function (on) {
+    mapsAuto = !!on;
+    lsSet('maps_auto', mapsAuto ? '1' : '0');
+    paintAidButtons();
+    toast('Offline maps: ' + (mapsAuto ? 'Auto' : 'Manual'));
+  };
+  window.toggleAutoMaps = function () { setAutoMaps(!mapsAuto); };
+
+  function packPoll(n) {
+    var info = '';
+    try { info = Native.packInfo() || ''; } catch (e) {}
+    var m = $('gPack');
+    var c = parseInt(info, 10);
+    if (m && c > 0) m.textContent = 'Cached · ' + c.toLocaleString('en') + ' tiles';
+    if (n > 0) setTimeout(function () { packPoll(n - 1); }, 1500);
+    else if (m) m.textContent = 'Cache maps now';
+  }
+  function cacheMapsHere(quiet) {
+    var net = -1;
+    try { net = Native.netState(); } catch (e) {}
+    if (net !== 2) {
+      if (!quiet) toast('Connect to the internet first');
+      return false;
+    }
+    var p = curPos();
+    if (!p) {
+      if (!quiet) toast('Waiting for a GPS fix');
+      return false;
+    }
+    try {
+      if (Native.startPackAt) Native.startPackAt(p.lat, p.lon);
+      else Native.startPack();
+      lastPack = Date.now();
+      lsSet('pack_last', lastPack);
+      return true;
+    } catch (e) { return false; }
+  }
+  window.downloadMaps = function () {
+    if (cacheMapsHere(false)) {
+      toast('Caching map tiles around this position');
+      packPoll(100);
+    }
+  };
+  function maybeAutoMaps() {
+    if (!mapsAuto) return;
+    if (Date.now() - lastPack < 7 * 24 * 3600 * 1000) return;
+    cacheMapsHere(true);
+  }
+
+  window.voice = function () { try { Native.voice(); } catch (e) { toast('Voice command unavailable'); } };
+  window.camera = function () { try { Native.camera(); } catch (e) { toast('Camera unavailable'); } };
+
+  window.openGarage = function () {
+    paintAidButtons();
+    paintObd(null);
+    paintPerf();
+    obdScan(true);
+    $('garageOv').classList.add('on');
+  };
+  window.closeGarage = function () { $('garageOv').classList.remove('on'); };
+
+  /* ---------------------- OBD telemetry ---------------------- */
+  var obdAutoState = true;
+  var obdLast = '';
+
+  function paintObd(d) {
+    var st = $('obdState'), msg = $('obdMsg'), auto = $('obdAutoBtn'), info = $('obdInfo');
+    if (d) {
+      obdLast = d.state || 'off';
+      obdAutoState = d.auto !== false;
+      if (st) {
+        st.textContent = obdLast === 'connected' ? 'Live' : (obdLast === 'connecting' ? 'Connecting' : (obdLast === 'error' ? 'Error' : 'Off'));
+      }
+      if (msg && d.message) msg.textContent = d.message + (d.mac ? ' · ' + d.mac : '');
+      if (info) info.textContent = obdLast === 'connected' ? 'Connected · ' + (d.rpm >= 0 ? d.rpm + ' rpm' : 'live') : (d.message || 'Not connected');
+      if (auto) auto.textContent = 'Auto: ' + (obdAutoState ? 'On' : 'Off');
+      setAll('#obdRpm', d.rpm >= 0 ? d.rpm : '—');
+      setAll('#obdCoolant', d.coolant >= 0 ? d.coolant : '—');
+      setAll('#obdIntake', d.intake >= 0 ? d.intake : '—');
+      setAll('#obdLoad', d.load >= 0 ? d.load : '—');
+      setAll('#obdSpeed', d.speed >= 0 ? d.speed : '—');
+      var trim = (d.stft > -900 && d.stft !== 0) ? d.stft : (d.ltft > -900 ? d.ltft : -999);
+      setAll('#obdTrim', trim > -900 ? trim : '—');
+      var dtc = $('obdDtc');
+      if (dtc) {
+        dtc.textContent = d.dtc ? d.dtc : 'None';
+        dtc.style.color = d.dtc ? '#EF4444' : '';
+      }
+    } else {
+      try {
+        var s = JSON.parse(Native.obdStatus() || '{}');
+        paintObd(s);
+        return;
+      } catch (e) {}
+    }
+  }
+
+  function obdPoll() {
+    try {
+      var d = JSON.parse(Native.obdData() || '{}');
+      var s = JSON.parse(Native.obdStatus() || '{}');
+      d.message = s.message; d.mac = s.mac; d.auto = s.auto;
+      paintObd(d);
+    } catch (e) {}
+  }
+  window.obdPoll = obdPoll;
+
+  window.obdScan = function (quiet) {
+    var box = $('obdDevices');
+    if (!box) return;
+    var list = [];
+    try { list = JSON.parse(Native.obdDevices() || '[]'); } catch (e) {}
+    if (!list.length) {
+      if (!quiet) toast('No paired Bluetooth devices found');
+      box.classList.remove('on');
+      box.innerHTML = '';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var n = esc(list[i].n || 'Bluetooth device');
+      var mac = esc(list[i].m || '');
+      if (!mac) continue;
+      html += '<div class="obd-dev" data-mac="' + mac + '" onclick="obdPick(this)"><b>' + n + '</b><small>' + mac + '</small></div>';
+    }
+    box.innerHTML = html;
+    box.classList.add('on');
+  };
+  window.obdPick = function (el) {
+    var mac = el.getAttribute('data-mac');
+    if (!mac) return;
+    try {
+      Native.obdConnect(mac);
+      $('obdDevices').classList.remove('on');
+      toast('Connecting to ELM327…');
+      setTimeout(obdPoll, 1500);
+    } catch (e) { toast('Could not start the adapter'); }
+  };
+  window.obdForget = function () {
+    try { Native.obdDisconnect(); } catch (e) {}
+    paintObd({ state: 'off', message: 'Disconnected', mac: '', auto: false, rpm: -1, coolant: -1, intake: -1, load: -1, speed: -1, stft: -999, ltft: -999, dtc: '' });
+    toast('OBD adapter disconnected');
+  };
+  window.toggleObdAuto = function () {
+    obdAutoState = !obdAutoState;
+    try { Native.obdSetAuto(obdAutoState); } catch (e) {}
+    var b = $('obdAutoBtn');
+    if (b) b.textContent = 'Auto: ' + (obdAutoState ? 'On' : 'Off');
+  };
+
+  /* ------------------- performance timer --------------------- */
+  var perfArmed = false, perfRunning = false, perfT0 = 0, perfLast = 0;
+  var perfBest = parseFloat(ls('perf_best', '0')) || 0;
+
+  function paintPerf() {
+    var b = $('perfBest');
+    if (b) b.textContent = perfBest > 0 ? perfBest.toFixed(2) : '—';
+    var g = $('perfG');
+    if (g) {
+      var v = 0;
+      try { v = Number(Native.gforce()) || 0; } catch (e) {}
+      g.textContent = v.toFixed(2);
+    }
+    var s = $('perfSpeed');
+    if (s) s.textContent = Math.round(clusterSpeed);
+  }
+  window.perfStart = function () {
+    if (perfRunning) {
+      perfArmed = false; perfRunning = false;
+      var btn = $('perfBtn'); if (btn) btn.textContent = 'Arm 0–100 run';
+      var t = $('perfTime'); if (t) t.textContent = '--.--';
+      toast('Run cancelled');
+      return;
+    }
+    var now = 0;
+    try { now = Number(Native.speed()) || 0; } catch (e) {}
+    if (now > 5) { toast('Stop the car before arming'); return; }
+    perfArmed = true; perfRunning = false; perfT0 = 0;
+    var b = $('perfBtn');
+    if (b) b.textContent = 'Armed · waiting for launch';
+    var t2 = $('perfTime');
+    if (t2) t2.textContent = '0.00';
+    toast('Armed — accelerate past 2 km/h');
+  };
+  function perfTick() {
+    var spd = 0;
+    try { spd = Number(Native.speed()) || 0; } catch (e) {}
+    var s = $('perfSpeed'); if (s) s.textContent = Math.round(spd);
+    var g = $('perfG');
+    if (g) { try { g.textContent = (Number(Native.gforce()) || 0).toFixed(2); } catch (e) {} }
+    if (perfArmed && !perfRunning && spd > 2) {
+      perfRunning = true;
+      perfT0 = Date.now();
+      var b = $('perfBtn'); if (b) b.textContent = 'Recording…';
+    }
+    if (perfRunning) {
+      var el = (Date.now() - perfT0) / 1000;
+      perfLast = el;
+      var t = $('perfTime'); if (t) t.textContent = el.toFixed(2);
+      if (spd >= 100) {
+        perfRunning = false;
+        perfArmed = false;
+        if (!perfBest || el < perfBest) {
+          perfBest = el;
+          lsSet('perf_best', perfBest);
+          toast('New best 0–100: ' + el.toFixed(2) + ' s');
+        } else {
+          toast('0–100: ' + el.toFixed(2) + ' s');
+        }
+        var btn2 = $('perfBtn'); if (btn2) btn2.textContent = 'Arm 0–100 run';
+        paintPerf();
+      }
+    }
+  }
+
+  function bootAids() {
+    paintAidButtons();
+    document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
+    applyDim(document.body.classList.contains('day'));
+    paintObd(null);
+    paintPerf();
+    setInterval(obdPoll, 2000);
+    setInterval(perfTick, 120);
+    setTimeout(maybeAutoMaps, 12000);
+    setInterval(maybeAutoMaps, 10 * 60 * 1000);
+  }
+
+  window.openOpts = function () {
+    paintThemeSeg();
+    paintAccent();
+    applyMapBox();
+    paintMediaBar();
+    paintOil();
+    paintAidButtons();
+    var info = $('optInfo');
+    if (info) {
+      var ip = '', ver = '';
+      try { ip = Native.ip() || ''; } catch (e) {}
+      try { ver = Native.appVersion() || ''; } catch (e) {}
+      info.textContent = (ip || '—') + (ver ? ' · v' + ver : '');
+    }
+    $('optsOv').classList.add('on');
+  };
+
+  /* --------------------- first-run setup --------------------- */
+  var S = null;
+  var setupDone = ls('onboarded', '0') === '1';
+
+  function paintSetup() {
+    if (!S) return;
+    all('#setup .setup-step').forEach(function (st) {
+      st.classList.toggle('on', st.getAttribute('data-step') === String(S.step));
+    });
+    all('#setup .setup-dots i').forEach(function (d, i) { d.classList.toggle('on', i === S.step - 1); });
+    var back = $('stBack'), next = $('stNext');
+    if (back) back.style.display = S.step === 1 ? 'none' : 'flex';
+    if (next) next.textContent = S.step === 3 ? 'Start driving' : 'Next';
+
+    all('#segTheme button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.theme); });
+    all('#segAccent button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.accent); });
+    all('#segMap button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === String(S.map)); });
+    all('#cityGrid .city').forEach(function (b) {
+      var la = parseFloat(b.getAttribute('data-lat'));
+      var lo = parseFloat(b.getAttribute('data-lon'));
+      b.classList.toggle('on', S.lat !== null && isFinite(la) && Math.abs(la - S.lat) < 0.001 && Math.abs(lo - S.lon) < 0.001);
+    });
+    var sl = $('sumLoc'), st = $('sumTheme'), sa = $('sumAccent'), sm = $('sumMap');
+    if (sl) sl.textContent = S.name || (S.gps ? 'Vehicle GPS' : '—');
+    if (st) st.textContent = S.theme.charAt(0).toUpperCase() + S.theme.slice(1);
+    if (sa) sa.textContent = ACCENTS[S.accent][2];
+    if (sm) sm.textContent = S.map ? 'In a card' : 'Full screen';
+  }
+
+  function finishSetup() {
+    if (S.gps && S.lat === null) {
+      var v = vehiclePos();
+      if (v) { S.lat = v.lat; S.lon = v.lon; S.name = 'Vehicle GPS'; }
+    }
+    if (S.lat !== null) saveLoc(S.lat, S.lon, S.name, S.gps);
+    else { LOC.gps = true; lsSet('loc_gps', '1'); }
+    setTheme(S.theme);
+    setAccent(S.accent);
+    setMapBox(!!S.map);
+    lsSet('onboarded', '1');
+    setupDone = true;
+    $('setup').classList.remove('on');
+    loadWeather();
+    paintTrip();
+    paintOil();
+    toast('Welcome to APEX Drive K2501');
+  }
+
+  window.__st = {
+    city: function (el) {
+      S.lat = parseFloat(el.getAttribute('data-lat'));
+      S.lon = parseFloat(el.getAttribute('data-lon'));
+      S.name = el.getAttribute('data-name') || el.textContent.trim();
+      S.gps = false;
+      var m = $('cityMsg'); if (m) m.textContent = 'Selected: ' + S.name;
+      paintSetup();
+    },
+    gps: function () {
+      var v = vehiclePos();
+      if (v) {
+        S.lat = v.lat; S.lon = v.lon; S.name = 'Vehicle GPS'; S.gps = true;
+        var m = $('cityMsg'); if (m) m.textContent = 'Using the vehicle GPS.';
+      } else {
+        S.lat = null; S.lon = null; S.name = 'Vehicle GPS'; S.gps = true;
+        var m2 = $('cityMsg'); if (m2) m2.textContent = 'No GPS fix yet — it will update once the car has a signal.';
+      }
+      paintSetup();
+    },
+    search: function () {
+      var q = ($('citySearch').value || '').trim();
+      if (!q) return;
+      var m = $('cityMsg'); if (m) m.textContent = 'Searching…';
+      fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=1&language=en&format=json')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var res = j.results && j.results[0];
+          if (!res) { if (m) m.textContent = 'No match — try another name.'; return; }
+          S.lat = res.latitude; S.lon = res.longitude;
+          S.name = res.name + (res.country_code ? ', ' + res.country_code : '');
+          S.gps = false;
+          if (m) m.textContent = 'Selected: ' + S.name;
+          paintSetup();
+        })
+        .catch(function () { if (m) m.textContent = 'Search needs an internet connection.'; });
+    },
+    theme: function (v) { S.theme = v; paintSetup(); },
+    accent: function (v) { S.accent = v; paintSetup(); },
+    map: function (v) { S.map = +v; paintSetup(); },
+    next: function () { if (S.step < 3) { S.step++; paintSetup(); } else finishSetup(); },
+    prev: function () { if (S.step > 1) { S.step--; paintSetup(); } }
+  };
+
+  /* ---------------------- boot / init ------------------------ */
+  function boot() {
+    applyAccent(accentKey);
+    paintThemeSeg();
+    paintMediaBar();
+    applyMapBox();
+    paintTilt();
+    buildGauge();
+    updateCluster(0);
+    tickClock();
+    paintTrip();
+    paintOil();
+    loadApps();
+    net();
+    evaluateTheme();
+    loadWeather();
+    bootAids();
+
+    S = {
+      step: 1,
+      lat: validPos(LOC.lat, LOC.lon) ? LOC.lat : null,
+      lon: validPos(LOC.lat, LOC.lon) ? LOC.lon : null,
+      name: LOC.name || '',
+      gps: LOC.gps,
+      theme: themeMode,
+      accent: accentKey,
+      map: mapBox ? 1 : 0
+    };
+    if (!validPos(LOC.lat, LOC.lon) && LOC.gps) {
+      var v = vehiclePos();
+      if (v) { S.lat = v.lat; S.lon = v.lon; S.name = 'Vehicle GPS'; }
+    }
+    if (!setupDone) {
+      $('setup').classList.add('on');
+      paintSetup();
+    }
+
+    setInterval(tickClock, 10000);
+    setInterval(loadWeather, 600000);
+    setInterval(evaluateTheme, 60000);
+    setInterval(function () { try { paintOil(); } catch (e) {} }, 60000);
+    setInterval(function () { loadApps(); }, 120000);
+    setInterval(function () { try { updateCluster(Native.speed()); } catch (e) {} }, 1000);
+
+    /* close sheets when tapping the dimmed background */
+    all('.sheet').forEach(function (sh) {
+      sh.addEventListener('click', function (e) {
+        if (e.target === sh) sh.classList.remove('on');
+      });
+    });
+
+    if (PREVIEW) {
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:99999;display:flex;gap:8px';
+      bar.innerHTML = '<button id="pvPark" style="all:unset;cursor:pointer;background:#1b2333;color:#e8edf5;border:1px solid #2f3a4f;border-radius:10px;padding:8px 14px;font:14px sans-serif">Parked</button>' +
+        '<button id="pvDrive" style="all:unset;cursor:pointer;background:#1b2333;color:#e8edf5;border:1px solid #2f3a4f;border-radius:10px;padding:8px 14px;font:14px sans-serif">Drive</button>';
+      document.body.appendChild(bar);
+      $('pvPark').onclick = function () { window.__simSpeed = 0; window.setCarState('park', 0); };
+      $('pvDrive').onclick = function () { window.__simSpeed = 60; window.setCarState('drive', 60); };
+    }
+  }
+
+  /* native may call these before the page finishes loading */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Motorsport-inspired slanted bars: blue, violet, red. -->
+    <path
+        android:pathData="M35,70 L43,70 L47.5,38 L39.5,38 Z"
+        android:fillColor="#1C69D4" />
+    <path
+        android:pathData="M48,70 L56,70 L60.5,31 L52.5,31 Z"
+        android:fillColor="#7B4DFF" />
+    <path
+        android:pathData="M61,70 L69,70 L73.5,24 L65.5,24 Z"
+        android:fillColor="#E4002B" />
+</vector>
