@@ -2356,6 +2356,8 @@
   }
 
   function obdPoll() {
+    var garage = $('garageOv');
+    if (!garage || !garage.classList.contains('on')) return;
     try {
       var d = JSON.parse(Native.obdData() || '{}');
       var s = JSON.parse(Native.obdStatus() || '{}');
