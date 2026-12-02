@@ -1205,9 +1205,11 @@ public class MainActivity extends Activity {
             try {
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 List<ResolveInfo> list = getPackageManager().queryIntentActivities(i, 0);
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
                 for (ResolveInfo ri : list) {
                     String pkg = ri.activityInfo.packageName;
                     if (pkg.equals(getPackageName())) continue;
+                    if (!seen.add(pkg)) continue;      // one entry per installed app
                     JSONObject o = new JSONObject();
                     o.put("p", pkg);
                     o.put("n", ri.loadLabel(getPackageManager()).toString());
