@@ -1147,6 +1147,10 @@ public class MainActivity extends Activity {
 
     /** True when this package is the current HOME activity. */
     private boolean isDefaultHome() {
+        // NWD K2501 firmware chooses Home from this property and ignores the
+        // normal preferred-Home / HOME-role settings.
+        String nwd = nwdLauncherProp();
+        if (nwd.length() > 0) return getPackageName().equals(nwd);
         if (getPackageName().equals(currentHomePackage())) return true;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
@@ -1155,6 +1159,28 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {}
         return false;
+    }
+
+    /** Reads NWD's launcher property when the firmware exposes it. */
+    private String nwdLauncherProp() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method get = sp.getMethod("get", String.class);
+            Object v = get.invoke(null, "persist.nwd.launcher.default");
+            return v == null ? "" : String.valueOf(v).trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Writes NWD's launcher property through root (or local ADB). */
+    private String setNwdLauncher(String pkg) {
+        String cmd = "setprop persist.nwd.launcher.default " + pkg;
+        if (hasRoot()) {
+            String out = runSu(cmd);
+            if (out != null) return out;
+        }
+        return adbLocal(cmd);
     }
 
     private void requestHomeRole() {
@@ -1203,26 +1229,54 @@ public class MainActivity extends Activity {
                 String out = null;
                 if (hasRoot()) {
                     runSu("cmd role add-role-holder android.app.role.HOME " + pkg);
-                    out = runSu("cmd package set-home-activity --user 0 " + comp);
-                    if (out == null) out = runSu("cmd package set-home-activity " + comp);
+                    runSu("cmd package set-home-activity --user 0 " + comp);
+                    runSu("setprop persist.nwd.launcher.default " + pkg);
+                    out = runSu("getprop persist.nwd.launcher.default");
+                    if (out == null) out = "";
                 }
                 if (out == null) {
-                    String a = adbLocal("cmd role add-role-holder android.app.role.HOME " + pkg);
-                    String b = adbLocal("cmd package set-home-activity --user 0 " + comp);
-                    if (b == null) b = adbLocal("cmd package set-home-activity " + comp);
-                    out = b != null ? b : a;
+                    adbLocal("cmd role add-role-holder android.app.role.HOME " + pkg);
+                    adbLocal("cmd package set-home-activity --user 0 " + comp);
+                    adbLocal("setprop persist.nwd.launcher.default " + pkg);
+                    out = adbLocal("getprop persist.nwd.launcher.default");
                 }
                 try { Thread.sleep(900); } catch (InterruptedException ignored) {}
                 final boolean ok = isDefaultHome();
                 final boolean rooted = hasRoot();
                 final String def = currentHomePackage();
+                final String prop = nwdLauncherProp();
                 final String result = out;
+                if (ok) {
+                    if (hasRoot()) runSu("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
+                    else adbLocal("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
+                }
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (ok) toast("APEX Drive is now the home app");
-                    else if (rooted) toast("Still " + (def.length() > 0 ? def : "stock") +
+                    else if (rooted) toast("Still " + (prop.length() > 0 ? prop : (def.length() > 0 ? def : "stock")) +
                             " — firmware locks the launcher");
                     else if (result != null) toast("Home set, but firmware may still override it");
                     else toast("No root. Use Android Settings → Home app");
+                }});
+            }
+        }).start();
+    }
+
+    /** Restores the vendor's stock launcher property. */
+    private void restoreHome() {
+        HomeKeeper.setWant(this, false);
+        toast("Restoring the stock launcher…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String cmd = "setprop persist.nwd.launcher.default com.android.launcher";
+                String out = null;
+                if (hasRoot()) out = runSu(cmd);
+                if (out == null) out = adbLocal(cmd);
+                try { Thread.sleep(600); } catch (InterruptedException ignored) {}
+                final String val = nwdLauncherProp();
+                final boolean ok = val.contains("com.android.launcher");
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    toast(ok ? "Stock launcher restored — press Home"
+                             : "Could not restore the stock launcher (needs root)");
                 }});
             }
         }).start();
@@ -1236,6 +1290,7 @@ public class MainActivity extends Activity {
             o.put("self", getPackageName());
             o.put("home", isDefaultHome());
             o.put("want", HomeKeeper.wants(this));
+            o.put("nwd", nwdLauncherProp());
             o.put("root", rootOk == null ? "unknown" : (rootOk ? "yes" : "no"));
             boolean candidate = false;
             try {
@@ -1605,6 +1660,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void forceHome() { MainActivity.this.forceHome(); }
+
+        @JavascriptInterface
+        public void restoreHome() { MainActivity.this.restoreHome(); }
 
         @JavascriptInterface
         public String homeDiag() { return MainActivity.this.homeDiag(); }

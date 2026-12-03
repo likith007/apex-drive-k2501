@@ -11,7 +11,7 @@ names, logos or brand assets are used.
 
 ![Platform](https://img.shields.io/badge/platform-Android%2010%2B-1C69D4)
 ![Package](https://img.shields.io/badge/package-com.apexdrive.k2501-7B4DFF)
-![Version](https://img.shields.io/badge/version-2.1.4-E4002B)
+![Version](https://img.shields.io/badge/version-2.1.5-E4002B)
 
 ---
 
@@ -56,10 +56,10 @@ names, logos or brand assets are used.
 
 ## Install on the K2501
 
-1. Copy `APEX-Drive-K2501-2.1.4.apk` to the head unit.
+1. Copy `APEX-Drive-K2501-2.1.5.apk` to the head unit.
 2. Install it with a file manager or:
    ```bash
-   adb install -r APEX-Drive-K2501-2.1.4.apk
+   adb install -r APEX-Drive-K2501-2.1.5.apk
    ```
 3. Press **Home** and choose **APEX Drive K2501 → Always**.
    If the head unit does not show that chooser, open
@@ -128,7 +128,7 @@ KEY_ALIAS=your-alias \
 ./build.sh
 ```
 
-Output: `APEX-Drive-K2501-2.1.4.apk`
+Output: `APEX-Drive-K2501-2.1.5.apk`
 
 ---
 

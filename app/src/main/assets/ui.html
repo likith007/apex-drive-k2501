@@ -1054,6 +1054,7 @@
           <div class="opt-info" id="homeInfo">—</div>
           <button class="opt-btn" style="margin-left:10px" onclick="setHome()">Set default</button>
           <button class="opt-btn" style="margin-left:7px" onclick="forceHome()">Force</button>
+          <button class="opt-btn" style="margin-left:7px" onclick="restoreHome()">Stock</button>
         </div>
         <div class="opt-row"><span class="k">Location / GPS</span><div class="grow"></div>
           <div class="opt-info" id="gpsInfo">—</div>
@@ -1259,7 +1260,8 @@
       homeIsDefault: function () { return false; },
       setDefaultHome: function () { toast('Set default home'); },
       forceHome: function () { toast('Force home'); },
-      homeDiag: function () { return '{"home":false,"candidate":true,"root":"no","default":"com.android.launcher","want":true}'; },
+      restoreHome: function () { toast('Restore stock launcher'); },
+      homeDiag: function () { return '{"home":false,"candidate":true,"root":"no","nwd":"com.android.launcher","default":"com.android.launcher","want":true}'; },
       gpsDiag: function () { return '{"granted":true,"enabled":true,"fix":true,"sats":9,"used":7}'; },
       mediaLast: function () { return 'player'; },
       mediaAccess: function () { return true; },
@@ -1271,7 +1273,7 @@
       locationSettings: function () { toast('Location settings'); },
       appSettings: function () { toast('App settings'); },
       ip: function () { return '192.168.1.10'; },
-      appVersion: function () { return '2.1.4'; },
+      appVersion: function () { return '2.1.5'; },
       restart: function () {},
       startPack: function () {}, startPackAt: function () { return true; }, packInfo: function () { return '0'; }
     };
@@ -2698,9 +2700,11 @@
       try { hd = JSON.parse(Native.homeDiag ? Native.homeDiag() : '{}') || {}; } catch (e) { hd = {}; }
       var home = !!hd.home;
       var cand = hd.candidate !== false;
+      var nwd = hd.nwd || '';
       hi.textContent = home ? 'Default home'
-        : (!cand ? 'Not listed as home'
-          : (hd.root === 'yes' ? 'Not default · root ready' : 'Not default'));
+        : (nwd ? ('Firmware: ' + nwd)
+          : (!cand ? 'Not listed as home'
+            : (hd.root === 'yes' ? 'Not default · root ready' : 'Not default')));
       hi.style.color = home ? 'var(--good)' : '';
     }
     if (gi) {
@@ -2815,6 +2819,11 @@
   window.forceHome = function () {
     try { if (Native.forceHome) Native.forceHome(); } catch (e) {}
     setTimeout(paintHomeGps, 6500);
+  };
+
+  window.restoreHome = function () {
+    try { if (Native.restoreHome) Native.restoreHome(); } catch (e) {}
+    setTimeout(paintHomeGps, 2600);
   };
 
   function paintMediaAccess() {

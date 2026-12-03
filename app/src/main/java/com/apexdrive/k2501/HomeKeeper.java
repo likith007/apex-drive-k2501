@@ -48,7 +48,20 @@ final class HomeKeeper {
     }
 
     static boolean isHome(Context c) {
+        String nwd = nwdProp();
+        if (nwd.length() > 0) return c.getPackageName().equals(nwd);
         return c.getPackageName().equals(currentHome(c));
+    }
+
+    static String nwdProp() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method get = sp.getMethod("get", String.class);
+            Object v = get.invoke(null, "persist.nwd.launcher.default");
+            return v == null ? "" : String.valueOf(v).trim();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Grants the HOME role and/or sets the preferred home activity via su. */
@@ -60,6 +73,7 @@ final class HomeKeeper {
         // covers older trees and is harmless when the command is unknown.
         runSu("cmd role add-role-holder android.app.role.HOME " + pkg);
         runSu("cmd package set-home-activity --user 0 " + comp);
+        runSu("setprop persist.nwd.launcher.default " + pkg);
         settle();
         if (!isHome(c)) runSu("cmd package set-home-activity " + comp);
         settle();
