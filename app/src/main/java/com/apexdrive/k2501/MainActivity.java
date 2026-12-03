@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
     private int gnssSats = 0, gnssUsed = 0;
     private volatile Boolean rootOk = null;
     private volatile String mediaLastMethod = "";
+    private long lastHomeTry = 0;
     private String currentState = "";
     private float speedKmh = -1f;
     private float bearingDeg = -1f;        // last valid bearing; kept while stationary
@@ -1100,6 +1101,26 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        setSystemBrightness();
+        reapplyHomeQuiet();
+    }
+
+    /** Silently reclaims the home role on resume when the user asked for it. */
+    private void reapplyHomeQuiet() {
+        if (!HomeKeeper.wants(this) || isDefaultHome()) return;
+        long now = System.currentTimeMillis();
+        if (now - lastHomeTry < 20000) return;
+        lastHomeTry = now;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                if (hasRoot()) HomeKeeper.applyRoot(MainActivity.this);
+            }
+        }).start();
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 2001) {
@@ -1137,6 +1158,7 @@ public class MainActivity extends Activity {
     }
 
     private void requestHomeRole() {
+        HomeKeeper.setWant(this, true);
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (isDefaultHome()) {
@@ -1172,13 +1194,24 @@ public class MainActivity extends Activity {
 
     /** Sets the home activity through root or local ADB and verifies the result. */
     private void forceHome() {
+        HomeKeeper.setWant(this, true);
         toast("Trying to set APEX Drive as the home app…");
         new Thread(new Runnable() {
             @Override public void run() {
                 final String comp = getPackageName() + "/.MainActivity";
+                final String pkg = getPackageName();
                 String out = null;
-                if (hasRoot()) out = runSu("cmd package set-home-activity " + comp);
-                if (out == null) out = adbLocal("cmd package set-home-activity " + comp);
+                if (hasRoot()) {
+                    runSu("cmd role add-role-holder android.app.role.HOME " + pkg);
+                    out = runSu("cmd package set-home-activity --user 0 " + comp);
+                    if (out == null) out = runSu("cmd package set-home-activity " + comp);
+                }
+                if (out == null) {
+                    String a = adbLocal("cmd role add-role-holder android.app.role.HOME " + pkg);
+                    String b = adbLocal("cmd package set-home-activity --user 0 " + comp);
+                    if (b == null) b = adbLocal("cmd package set-home-activity " + comp);
+                    out = b != null ? b : a;
+                }
                 try { Thread.sleep(900); } catch (InterruptedException ignored) {}
                 final boolean ok = isDefaultHome();
                 final boolean rooted = hasRoot();
@@ -1202,7 +1235,20 @@ public class MainActivity extends Activity {
             o.put("default", currentHomePackage());
             o.put("self", getPackageName());
             o.put("home", isDefaultHome());
+            o.put("want", HomeKeeper.wants(this));
             o.put("root", rootOk == null ? "unknown" : (rootOk ? "yes" : "no"));
+            boolean candidate = false;
+            try {
+                Intent h = new Intent(Intent.ACTION_MAIN);
+                h.addCategory(Intent.CATEGORY_HOME);
+                List<ResolveInfo> hh = getPackageManager().queryIntentActivities(h, 0);
+                for (ResolveInfo r : hh) {
+                    if (r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName)) {
+                        candidate = true; break;
+                    }
+                }
+            } catch (Exception ignored) {}
+            o.put("candidate", candidate);
             JSONArray arr = new JSONArray();
             Intent home = new Intent(Intent.ACTION_MAIN);
             home.addCategory(Intent.CATEGORY_HOME);

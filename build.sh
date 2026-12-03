@@ -17,7 +17,7 @@ if [ -z "${JAVAC:-}" ]; then
   fi
 fi
 
-OUT="APEX-Drive-K2501-2.1.3.apk"
+OUT="APEX-Drive-K2501-2.1.4.apk"
 
 rm -rf build
 mkdir -p build/gen build/classes build/dex

@@ -1259,7 +1259,7 @@
       homeIsDefault: function () { return false; },
       setDefaultHome: function () { toast('Set default home'); },
       forceHome: function () { toast('Force home'); },
-      homeDiag: function () { return '{}'; },
+      homeDiag: function () { return '{"home":false,"candidate":true,"root":"no","default":"com.android.launcher","want":true}'; },
       gpsDiag: function () { return '{"granted":true,"enabled":true,"fix":true,"sats":9,"used":7}'; },
       mediaLast: function () { return 'player'; },
       mediaAccess: function () { return true; },
@@ -1271,7 +1271,7 @@
       locationSettings: function () { toast('Location settings'); },
       appSettings: function () { toast('App settings'); },
       ip: function () { return '192.168.1.10'; },
-      appVersion: function () { return '2.1.3'; },
+      appVersion: function () { return '2.1.4'; },
       restart: function () {},
       startPack: function () {}, startPackAt: function () { return true; }, packInfo: function () { return '0'; }
     };
@@ -2694,9 +2694,13 @@
   function paintHomeGps() {
     var hi = $('homeInfo'), gi = $('gpsInfo');
     if (hi) {
-      var home = false;
-      try { if (Native.homeIsDefault) home = !!Native.homeIsDefault(); } catch (e) {}
-      hi.textContent = home ? 'Default home' : 'Not default';
+      var hd = {};
+      try { hd = JSON.parse(Native.homeDiag ? Native.homeDiag() : '{}') || {}; } catch (e) { hd = {}; }
+      var home = !!hd.home;
+      var cand = hd.candidate !== false;
+      hi.textContent = home ? 'Default home'
+        : (!cand ? 'Not listed as home'
+          : (hd.root === 'yes' ? 'Not default · root ready' : 'Not default'));
       hi.style.color = home ? 'var(--good)' : '';
     }
     if (gi) {
@@ -2810,7 +2814,7 @@
 
   window.forceHome = function () {
     try { if (Native.forceHome) Native.forceHome(); } catch (e) {}
-    setTimeout(paintHomeGps, 2600);
+    setTimeout(paintHomeGps, 6500);
   };
 
   function paintMediaAccess() {
