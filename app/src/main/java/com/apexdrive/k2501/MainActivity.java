@@ -2,6 +2,7 @@ package com.apexdrive.k2501;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.role.RoleManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
@@ -25,6 +26,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -443,8 +445,9 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 1001 && res != null && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) {
-            startGps();
+        if (code == 1001 && res != null && res.length > 0) {
+            if (res[0] == PackageManager.PERMISSION_GRANTED) startGps();
+            else toast("Location permission is needed for maps and GPS speed");
         }
     }
 
@@ -469,6 +472,10 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
+            if (locListener != null) {
+                try { lm.removeUpdates(locListener); } catch (Exception ignored) {}
+                locListener = null;
+            }
             locListener = new LocationListener() {
                 @Override public void onLocationChanged(Location l) {
                     if (l == null) return;
@@ -479,12 +486,29 @@ public class MainActivity extends Activity {
                 @Override public void onProviderEnabled(String p) {}
                 @Override public void onProviderDisabled(String p) {}
             };
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locListener, Looper.getMainLooper());
-            Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            if (last != null) {
-                lastLat = last.getLatitude(); lastLon = last.getLongitude();
+
+            // GPS gives the precise fix; the network and passive providers seed a
+            // position quickly on head units that take minutes to see satellites.
+            String[] providers = {
+                    LocationManager.GPS_PROVIDER,
+                    LocationManager.NETWORK_PROVIDER,
+                    LocationManager.PASSIVE_PROVIDER
+            };
+            Location best = null;
+            for (String p : providers) {
+                try {
+                    if (!lm.isProviderEnabled(p)) continue;
+                    lm.requestLocationUpdates(p, 1000L, 0f, locListener, Looper.getMainLooper());
+                    Location last = lm.getLastKnownLocation(p);
+                    if (last != null && (best == null || last.getTime() > best.getTime())) best = last;
+                } catch (Exception ignored) {
+                    // provider not present on this firmware
+                }
+            }
+            if (best != null) {
+                lastLat = best.getLatitude(); lastLon = best.getLongitude();
                 hasLastFix = true; lastFixAt = System.currentTimeMillis();
-                if (last.hasBearing()) bearingDeg = (last.getBearing() + 360f) % 360f;
+                if (best.hasBearing()) bearingDeg = (best.getBearing() + 360f) % 360f;
             }
         } catch (Exception ignored) {}
     }
@@ -846,9 +870,14 @@ public class MainActivity extends Activity {
 
     /** Sends a media key (85 play/pause · 87 next · 88 previous). */
     private void mediaKey(final int code) {
-        // Prefer the audio service; fall back to local ADB only when it is unavailable.
-        if (mediaKeyDirect(code)) return;
-        new Thread(new Runnable() { public void run() { adbLocal("input keyevent " + code); } }).start();
+        // Local ADB is the reliable path on K2501 firmware; the audio service is
+        // only a fallback because some vendor builds ignore dispatchMediaKeyEvent.
+        new Thread(new Runnable() {
+            public void run() {
+                String out = adbLocal("input keyevent " + code);
+                if (out == null) mediaKeyDirect(code);
+            }
+        }).start();
     }
 
     /** Sends a media key through the audio service. Returns false on failure. */
@@ -897,6 +926,136 @@ public class MainActivity extends Activity {
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if (isMappedKey(keyCode)) return true;
         return super.onKeyUp(keyCode, event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // A home app must never disappear when Back is pressed. Close any open
+        // sheet first; otherwise the JS returns to the parked screen.
+        try {
+            if (web != null) web.evaluateJavascript("window.handleBack?window.handleBack():false", null);
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 2001) {
+            toast(isDefaultHome() ? "APEX Drive is now the home app" : "Home app was not changed");
+        }
+    }
+
+    /** True when this package is the current HOME activity. */
+    private boolean isDefaultHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo ri = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName)) return true;
+        } catch (Exception ignored) {}
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                RoleManager rm = (RoleManager) getSystemService(Context.ROLE_SERVICE);
+                return rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME);
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void requestHomeRole() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (isDefaultHome()) {
+                    toast("APEX Drive is already the home app");
+                    return;
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        RoleManager rm = (RoleManager) getSystemService(Context.ROLE_SERVICE);
+                        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 2001);
+                            return;
+                        }
+                    }
+                } catch (Exception ignored) {}
+                if (openHomeSettings()) return;
+                setHomeViaShell();
+            }
+        });
+    }
+
+    private boolean openHomeSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (Exception ignored) {}
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void setHomeViaShell() {
+        toast("Trying to set APEX Drive as the home app…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String out = adbLocal("cmd package set-home-activity " + getPackageName() + "/.MainActivity");
+                final boolean ok = out != null;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    toast(ok ? "APEX Drive is now the home app"
+                             : "Open Settings → Apps → Default apps → Home app");
+                }});
+            }
+        }).start();
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean isLocationOn() {
+        try {
+            LocationManager m = (LocationManager) getSystemService(LOCATION_SERVICE);
+            return m != null && m.isLocationEnabled();
+        } catch (Exception e) { return false; }
+    }
+
+    private void requestLocationPermission() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (hasLocationPermission()) {
+                    startGps();
+                    if (!isLocationOn()) openLocationSettings();
+                } else {
+                    try {
+                        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1001);
+                    } catch (Exception e) {
+                        toast("Could not request location permission");
+                    }
+                }
+            }
+        });
+    }
+
+    private void openLocationSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            toast("Open Android Settings → Location");
+        }
+    }
+
+    private void openAppSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            toast("Open Android Settings → Apps → APEX Drive");
+        }
     }
 
     /** Runs a shell command as root over local adbd. Returns output or null. */
@@ -1162,6 +1321,27 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String appVersion() { return appVersionName(); }
+
+        @JavascriptInterface
+        public boolean homeIsDefault() { return isDefaultHome(); }
+
+        @JavascriptInterface
+        public void setDefaultHome() { requestHomeRole(); }
+
+        @JavascriptInterface
+        public boolean locationGranted() { return hasLocationPermission(); }
+
+        @JavascriptInterface
+        public boolean locationEnabled() { return isLocationOn(); }
+
+        @JavascriptInterface
+        public void requestLocation() { requestLocationPermission(); }
+
+        @JavascriptInterface
+        public void locationSettings() { openLocationSettings(); }
+
+        @JavascriptInterface
+        public void appSettings() { openAppSettings(); }
 
         @JavascriptInterface
         public void setBrightness(final float v) {

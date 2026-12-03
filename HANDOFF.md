@@ -9,7 +9,7 @@
 | Android | 10 (API 29) |
 | ABI | armeabi-v7a |
 | Package | `com.apexdrive.k2501` |
-| Version | 2.1.1 (code 22) |
+| Version | 2.1.2 (code 23) |
 | minSdk / targetSdk | 29 / 29 |
 
 The package id is intentionally separate from older launchers. APEX Drive can
@@ -53,6 +53,9 @@ named `ui`.
 | `obdSetAuto(on)`, `obdStatus()` | Reconnect policy and state |
 | `obdData()` | RPM, temperatures, load, speed, trims, DTC |
 | `gforce()` | Filtered accelerometer load |
+| `homeIsDefault()`, `setDefaultHome()` | Read / request the HOME role |
+| `locationGranted()`, `locationEnabled()` | Location permission and provider state |
+| `requestLocation()`, `locationSettings()`, `appSettings()` | Recovery shortcuts |
 | `appVersion()`, `restart()` | Diagnostics and restart |
 
 ## Home tile defaults
@@ -101,8 +104,17 @@ adb shell am broadcast -a com.apexdrive.k2501.SET_STATE --es state drive
 
 ## Driver aids
 
-- **Night dimming** follows the same sunrise/sunset evaluation as the theme
-  and sets window brightness to `0.32` at night and `0.9` during the day.
+- **Night dimming** follows the same sunrise/sunset evaluation as the theme.
+  It now scales the saved manual brightness (`bright` in `localStorage`):
+  full level during the day and 36% of it at night, with a 0.15 floor.
+- **Manual brightness** is persisted. Low / Medium / High survive a restart
+  whether automatic dimming is on or off.
+- **Home app** uses `RoleManager.ROLE_HOME` when available, then the system
+  home/default-app settings, then a local `cmd package set-home-activity`
+  fallback. Back never finishes the launcher; it only closes open sheets.
+- **Location recovery** requests permission and opens the system location
+  settings when needed. GPS, network and passive providers are all registered,
+  and the last known fix seeds the map while satellites are acquired.
 - **Automatic map caching** runs at most once every seven days and only when
   the setting is enabled. It caches both themes for roughly a 3 km radius
   around the current fix at zoom 16.
@@ -122,7 +134,7 @@ adb shell am broadcast -a com.apexdrive.k2501.SET_STATE --es state drive
 
 The script uses JDK 17 from Termux when available, because build-tools 34
 `d8` crashes under JDK 21. It produces
-`APEX-Drive-K2501-2.1.1.apk` and signs with the Android debug keystore unless
+`APEX-Drive-K2501-2.1.2.apk` and signs with the Android debug keystore unless
 `KEYSTORE`, `KS_PASS`, `KEY_PASS` and `KEY_ALIAS` are provided.
 
 ## Release checklist
@@ -133,8 +145,8 @@ The script uses JDK 17 from Termux when available, because build-tools 34
 3. Run `./build.sh`.
 4. Verify:
    ```bash
-   aapt2 dump badging APEX-Drive-K2501-2.1.1.apk | head
-   apksigner verify --print-certs APEX-Drive-K2501-2.1.1.apk
+   aapt2 dump badging APEX-Drive-K2501-2.1.2.apk | head
+   apksigner verify --print-certs APEX-Drive-K2501-2.1.2.apk
    ```
 5. Install with `adb install -r`.
 6. Press Home and choose **APEX Drive K2501 → Always**.

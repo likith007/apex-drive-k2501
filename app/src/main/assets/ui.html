@@ -332,7 +332,7 @@
   .cbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .nogps{position:absolute;left:50%;top:68px;transform:translateX(-50%);z-index:6;padding:8px 14px;border-radius:6px;display:none;
     align-items:center;gap:8px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#C9D2DE;
-    background:rgba(10,13,18,.86);border:1px solid rgba(255,255,255,.13)}
+    background:rgba(10,13,18,.86);border:1px solid rgba(255,255,255,.13);cursor:pointer}
   body.day .nogps{background:rgba(255,255,255,.94);color:#5E6878;border-color:rgba(20,30,48,.12)}
 
   .drive-cluster{position:absolute;left:20px;bottom:20px;z-index:7;width:208px;padding:11px 15px 13px;border-radius:14px;
@@ -800,7 +800,7 @@
       </button>
     </div>
 
-    <div class="nogps" id="nogps">Waiting for GPS signal</div>
+    <div class="nogps" id="nogps" onclick="gpsHelp()" title="Tap for location help">Waiting for GPS signal — tap for help</div>
 
     <div class="drive-cluster">
       <div class="micro">Speed</div>
@@ -997,12 +997,20 @@
           <button class="sw" data-accent="red" style="background:#E4002B" onclick="setAccent('red')"></button>
           <button class="sw" data-accent="silver" style="background:#AEB8C6" onclick="setAccent('silver')"></button>
         </div></div>
+        <div class="opt-row"><span class="k">Home app</span><div class="grow"></div>
+          <div class="opt-info" id="homeInfo">—</div>
+          <button class="opt-btn" style="margin-left:10px" onclick="setHome()">Set default</button>
+        </div>
+        <div class="opt-row"><span class="k">Location / GPS</span><div class="grow"></div>
+          <div class="opt-info" id="gpsInfo">—</div>
+          <button class="opt-btn" style="margin-left:10px" onclick="gpsHelp()">Fix</button>
+        </div>
         <div class="opt-row"><span class="k">Drive map</span><div class="seg">
           <button id="mapFullSeg" onclick="setMapBox(false)">Full screen</button>
           <button id="mapBoxSeg" onclick="setMapBox(true)">In a card</button>
         </div></div>
         <div class="opt-row"><span class="k">Screen brightness</span><div class="seg">
-          <button onclick="setBright(0.4)">Low</button><button onclick="setBright(0.7)">Medium</button><button onclick="setBright(1)">High</button>
+          <button id="brLow" onclick="setBright(0.4)">Low</button><button id="brMed" onclick="setBright(0.7)">Medium</button><button id="brHigh" onclick="setBright(1)">High</button>
         </div></div>
         <div class="opt-row"><span class="k">Night dimming</span><div class="seg">
           <button id="dimAuto" onclick="setDim(true)">Auto</button><button id="dimOff" onclick="setDim(false)">Off</button>
@@ -1194,8 +1202,16 @@
       tile: function () { return ''; },
       cacheTile: function () {},
       forceState: function (s) { if (window.setCarState) window.setCarState(s, s === 'drive' ? 60 : 0); },
-      setBrightness: function () {},
-      appVersion: function () { return '2.1.1'; },
+      setBrightness: function (v) { window.__bright = v; },
+      homeIsDefault: function () { return false; },
+      setDefaultHome: function () { toast('Set default home'); },
+      locationGranted: function () { return true; },
+      locationEnabled: function () { return true; },
+      requestLocation: function () {},
+      locationSettings: function () { toast('Location settings'); },
+      appSettings: function () { toast('App settings'); },
+      ip: function () { return '192.168.1.10'; },
+      appVersion: function () { return '2.1.2'; },
       restart: function () {},
       startPack: function () {}, startPackAt: function () { return true; }, packInfo: function () { return '0'; }
     };
@@ -1758,6 +1774,15 @@
   window.setHeadingTest = function (d) { heading = d; applyHeading(); };
   window.redrawMap = function () { drawMap(haveFix ? curLat : (curPos() ? curPos().lat : null), haveFix ? curLon : (curPos() ? curPos().lon : null)); };
 
+  function gpsStatusText() {
+    var granted = true, enabled = true;
+    try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
+    try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
+    if (!granted) return 'Location permission needed — tap here';
+    if (!enabled) return 'Location is off — tap here';
+    return 'Waiting for GPS signal — tap for help';
+  }
+
   function tickMap() {
     if (state !== 'drive' && !mapBox) { /* keep updating only when visible */ }
     var p = curPos();
@@ -1768,7 +1793,10 @@
     var spd = 0; try { spd = Native.speed(); } catch (e) {}
     var ng = $('nogps'), car = $('car');
     var ok = haveFix && curLat !== null;
-    if (ng) ng.style.display = ok ? 'none' : 'flex';
+    if (ng) {
+      ng.style.display = ok ? 'none' : 'flex';
+      if (!ok) ng.textContent = gpsStatusText();
+    }
     if (car) car.style.display = ok ? 'block' : 'none';
     if (ok) {
       drawMap(curLat, curLon);
@@ -2201,7 +2229,6 @@
     if (state === 'drive') setTimeout(function () { drawMap(); }, 60);
   }
   window.setMapBox = function (on) { mapBox = !!on; lsSet('map_box', mapBox ? '1' : '0'); applyMapBox(); };
-  window.setBright = function (v) { try { Native.setBrightness(v); } catch (e) {} };
   window.restartApp = function () { try { Native.restart(); } catch (e) {} };
   window.closeOpts = function () { $('optsOv').classList.remove('on'); };
 
@@ -2210,14 +2237,32 @@
   var mapsAuto = ls('maps_auto', '1') === '1';
   var lastPack = parseFloat(ls('pack_last', '0')) || 0;
   var dimApplied = -1;
+  var brightLevel = clamp(parseFloat(ls('bright', '0.9')), 0.15, 1);
+
+  function paintBright() {
+    var low = $('brLow'), med = $('brMed'), high = $('brHigh');
+    if (low) low.classList.toggle('on', brightLevel <= 0.5);
+    if (med) med.classList.toggle('on', brightLevel > 0.5 && brightLevel < 0.85);
+    if (high) high.classList.toggle('on', brightLevel >= 0.85);
+  }
 
   function applyDim(day) {
-    if (!dimAuto) return;
-    var v = day ? 0.9 : 0.32;
+    // Manual brightness is the base level. Automatic dimming only scales it
+    // down at night, so a Medium setting still survives a restart.
+    var v = dimAuto ? (day ? brightLevel : Math.max(0.15, brightLevel * 0.36)) : brightLevel;
     if (Math.abs(v - dimApplied) < 0.01) return;
     dimApplied = v;
     try { Native.setBrightness(v); } catch (e) {}
   }
+
+  window.setBright = function (v) {
+    brightLevel = clamp(Number(v) || 0.9, 0.15, 1);
+    lsSet('bright', brightLevel);
+    dimApplied = -1;
+    applyDim(document.body.classList.contains('day'));
+    paintBright();
+    toast('Brightness: ' + (brightLevel <= 0.5 ? 'Low' : (brightLevel < 0.85 ? 'Medium' : 'High')));
+  };
 
   function paintAidButtons() {
     var a = $('dimAuto'), b = $('dimOff');
@@ -2242,12 +2287,8 @@
     lsSet('dim_auto', dimAuto ? '1' : '0');
     dimApplied = -1;
     document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
-    if (dimAuto) {
-      applyDim(document.body.classList.contains('day'));
-    } else {
-      // Hand brightness back to the system when automatic dimming is switched off.
-      try { Native.setBrightness(1); } catch (e) {}
-    }
+    // Both modes now respect the saved manual brightness level.
+    applyDim(document.body.classList.contains('day'));
     paintAidButtons();
     toast('Night dimming: ' + (dimAuto ? 'Auto' : 'Off'));
   };
@@ -2486,6 +2527,7 @@
 
   function bootAids() {
     paintAidButtons();
+    paintBright();
     document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
     applyDim(document.body.classList.contains('day'));
     paintObd(null);
@@ -2496,6 +2538,75 @@
     setInterval(maybeAutoMaps, 10 * 60 * 1000);
   }
 
+  var gpsAsked = false;
+
+  function paintHomeGps() {
+    var hi = $('homeInfo'), gi = $('gpsInfo');
+    if (hi) {
+      var home = false;
+      try { if (Native.homeIsDefault) home = !!Native.homeIsDefault(); } catch (e) {}
+      hi.textContent = home ? 'Default home' : 'Not default';
+      hi.style.color = home ? 'var(--good)' : '';
+    }
+    if (gi) {
+      var granted = true, enabled = true, fix = false;
+      try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
+      try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
+      try { if (Native.pos) fix = String(Native.pos() || '').indexOf(',') > 0; } catch (e) {}
+      gi.textContent = !granted ? 'Permission denied' : (!enabled ? 'Location off' : (fix ? 'Fix acquired' : 'Searching for fix'));
+      gi.style.color = (!granted || !enabled) ? '#EF4444' : '';
+    }
+  }
+
+  window.gpsHelp = function () {
+    var granted = true, enabled = true;
+    try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
+    try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
+    if (!granted) {
+      if (!gpsAsked) {
+        gpsAsked = true;
+        try { Native.requestLocation(); } catch (e) {}
+        toast('Allow location access for APEX Drive');
+      } else {
+        try { Native.appSettings(); } catch (e) {}
+        toast('Turn on Location permission for APEX Drive');
+      }
+      return;
+    }
+    if (!enabled) {
+      try { Native.locationSettings(); } catch (e) {}
+      toast('Turn on Location / GPS');
+      return;
+    }
+    try { Native.requestLocation(); } catch (e) {}
+    toast('GPS is on — move into open sky; the first fix can take a few minutes');
+  };
+
+  window.setHome = function () {
+    try {
+      if (Native.homeIsDefault && Native.homeIsDefault()) {
+        toast('APEX Drive is already the home app');
+        return;
+      }
+      if (Native.setDefaultHome) {
+        Native.setDefaultHome();
+        setTimeout(paintHomeGps, 1200);
+        return;
+      }
+    } catch (e) {}
+    toast('Open Settings → Apps → Default apps → Home app');
+  };
+
+  window.handleBack = function () {
+    var open = all('.sheet.on');
+    if (open.length) {
+      open.forEach(function (s) { s.classList.remove('on'); });
+      return true;
+    }
+    // Stay in the launcher even when a hardware Back key is pressed.
+    return true;
+  };
+
   window.openOpts = function () {
     paintThemeSeg();
     paintAccent();
@@ -2503,6 +2614,8 @@
     paintMediaBar();
     paintOil();
     paintAidButtons();
+    paintBright();
+    paintHomeGps();
     var info = $('optInfo');
     if (info) {
       var ip = '', ver = '';

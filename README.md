@@ -11,7 +11,7 @@ names, logos or brand assets are used.
 
 ![Platform](https://img.shields.io/badge/platform-Android%2010%2B-1C69D4)
 ![Package](https://img.shields.io/badge/package-com.apexdrive.k2501-7B4DFF)
-![Version](https://img.shields.io/badge/version-2.1.1-E4002B)
+![Version](https://img.shields.io/badge/version-2.1.2-E4002B)
 
 ---
 
@@ -31,7 +31,11 @@ names, logos or brand assets are used.
   installed app. The first tap asks which app to use; long-press a tile, or
   open **Settings → Home tile apps**, to change it later.
 - Media transport, Wi-Fi and Bluetooth toggles, brightness controls.
+- Brightness levels persist across restarts; automatic night dimming scales
+  the saved level instead of replacing it.
 - First-run setup with vehicle GPS or a city list.
+- In-app **Home app** action and location recovery when Android hides the
+  default-launcher setting.
 
 ### Driver aids
 - **OBD-II telemetry** through a Bluetooth ELM327 / STN1110 adapter:
@@ -52,13 +56,17 @@ names, logos or brand assets are used.
 
 ## Install on the K2501
 
-1. Copy `APEX-Drive-K2501-2.1.1.apk` to the head unit.
+1. Copy `APEX-Drive-K2501-2.1.2.apk` to the head unit.
 2. Install it with a file manager or:
    ```bash
-   adb install -r APEX-Drive-K2501-2.1.1.apk
+   adb install -r APEX-Drive-K2501-2.1.2.apk
    ```
 3. Press **Home** and choose **APEX Drive K2501 → Always**.
+   If the head unit does not show that chooser, open
+   **Settings → Home app → Set default** inside APEX Drive.
 4. On first launch, pick **Use vehicle GPS** or a city, then finish setup.
+   If the map says location is unavailable, tap the GPS banner for the
+   permission / location fix shortcut.
 
 The package id is `com.apexdrive.k2501`, so this build installs alongside an
 older launcher instead of overwriting it. Remove the old launcher only after
@@ -120,7 +128,7 @@ KEY_ALIAS=your-alias \
 ./build.sh
 ```
 
-Output: `APEX-Drive-K2501-2.1.1.apk`
+Output: `APEX-Drive-K2501-2.1.2.apk`
 
 ---
 

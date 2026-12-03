@@ -10,8 +10,8 @@ android {
         applicationId "com.apexdrive.k2501"
         minSdk 29
         targetSdk 29
-        versionCode 22
-        versionName "2.1.1"
+        versionCode 23
+        versionName "2.1.2"
     }
 
     buildTypes {
