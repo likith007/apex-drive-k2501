@@ -237,15 +237,15 @@
     transition:transform .12s,background .15s,border-color .15s;position:relative;overflow:hidden;text-align:left}
   body.day .tile{box-shadow:0 5px 14px rgba(18,28,44,.06)}
   .tile:active{transform:scale(.975);border-color:var(--accent-line)}
-  .tile .tile-ico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;
-    background:rgba(140,160,190,.09);border:1px solid var(--line);flex:0 0 38px}
+  .tile .tile-ico{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:rgba(140,160,190,.09);border:1px solid var(--line);flex:0 0 50px}
   body.day .tile .tile-ico{background:rgba(20,30,48,.045)}
-  .tile svg{width:21px;height:21px;stroke:var(--text2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .tile .lbl{font-size:11px;font-weight:600;letter-spacing:.11em;color:var(--text2);text-transform:uppercase;
+  .tile svg{width:28px;height:28px;stroke:var(--text2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tile .lbl{font-size:13.5px;font-weight:600;letter-spacing:.09em;color:var(--text2);text-transform:uppercase;
     max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tile .sub{font-size:9.5px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
-  .tile .appico{width:30px;height:30px;border-radius:7px;object-fit:contain;background:transparent}
-  .tile .dot-badge{position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--good)}
+  .tile .sub{font-size:11px;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+  .tile .appico{width:40px;height:40px;border-radius:9px;object-fit:contain;background:transparent}
+  .tile .dot-badge{position:absolute;top:14px;right:14px;width:7px;height:7px;border-radius:50%;background:var(--good)}
   .tile.nav{background:linear-gradient(145deg,#1C69D4 0%,#0D4CA6 100%);border-color:rgba(120,180,255,.42)}
   .tile.nav .tile-ico{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18)}
   .tile.nav svg{stroke:#fff}
@@ -286,7 +286,8 @@
   .clock-line{display:flex;align-items:baseline;gap:6px;margin-top:2px}
   .js-clock{font-family:"Barlow Condensed",sans-serif;font-size:58px;font-weight:300;line-height:.9;letter-spacing:-1.5px}
   .js-ampm{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.14em}
-  .wx-line{display:flex;align-items:center;gap:10px;margin-top:7px;padding-top:8px;border-top:1px solid var(--line)}
+  .wx-line{display:flex;align-items:center;gap:10px;margin-top:7px;padding-top:8px;border-top:1px solid var(--line);
+    flex:0 0 auto;cursor:pointer}
   .js-wx-ico{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;flex:0 0 34px}
   .js-wx-ico svg{width:32px;height:32px}
   .wx-temp{display:flex;align-items:baseline;gap:5px}
@@ -305,6 +306,28 @@
   .fc-p{width:32px;text-align:right;color:var(--text3);font-size:9.5px}
   .fc-t{margin-left:auto;font-family:"Barlow Condensed",sans-serif;font-size:13px;letter-spacing:.03em;color:var(--text)}
   .fc-t span{color:var(--text3)}
+
+  /* ---------- home navigation card ---------- */
+  .map-card{padding:0;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .home-map{position:relative;flex:1;min-height:0;overflow:hidden;background:#0A0D12;cursor:pointer}
+  body.day .home-map{background:#E9EDF3}
+  .home-map-tiles{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden}
+  .home-map-pin{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none}
+  .home-map-pin svg{position:absolute;left:-14px;top:-14px;width:28px;height:28px;
+    filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
+  .home-map-gps{position:absolute;left:8px;top:8px;z-index:4;padding:5px 8px;border-radius:5px;display:none;
+    font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:#C9D2DE;
+    background:rgba(10,13,18,.86);border:1px solid rgba(255,255,255,.13)}
+  body.day .home-map-gps{background:rgba(255,255,255,.94);color:#5E6878;border-color:rgba(20,30,48,.12)}
+  .home-map-head{display:flex;align-items:center;gap:8px;justify-content:space-between;
+    padding:8px 12px;border-top:1px solid var(--line)}
+  .home-map-head .t{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
+  .home-map-loc{font-size:9px;color:var(--text3);margin-top:2px;max-width:155px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loc-in{background:rgba(140,160,190,.08);border:1px solid var(--line);border-radius:6px;
+    color:var(--text);font:inherit;font-size:11px;padding:6px 9px;width:210px;outline:none}
+  .loc-in.sm{width:88px}
+  .loc-in:focus{border-color:var(--accent-line)}
 
   /* ============================================================
      DRIVE VIEW
@@ -473,8 +496,8 @@
     color:transparent;border:1px solid var(--line2);flex:0 0 23px}
   .ap-chk.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent2)}
 
-  .tile-def{display:block;max-width:110px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    color:var(--accent2);font-size:8.5px;font-weight:600;letter-spacing:.03em;text-transform:none}
+  .tile-def{display:block;max-width:130px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--accent2);font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:none}
   .def-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
   .def-row:last-of-type{border-bottom:none}
   .def-row .dk{width:122px;flex:0 0 122px;font-size:11px;color:var(--text);font-weight:600}
@@ -583,7 +606,7 @@
         <span class="mode-pill"><i class="led" id="netDot"></i><span id="modeTag">PARKED</span></span>
       </div>
       <div class="top-right">
-        <button class="wxchip" onclick="toast('Weather updates automatically')">
+        <button class="wxchip" onclick="weatherHelp()" title="Tap to refresh weather">
           <span class="e" id="wxChipIco">☀</span>
           <b id="wxChipTxt">--°</b>
         </button>
@@ -675,10 +698,6 @@
             <div class="eyebrow">Command center</div>
             <div class="greet" id="greet">Good evening</div>
           </div>
-          <button class="drive-btn" onclick="toggleState()">
-            <svg viewBox="0 0 24 24"><path d="M5 17.5l1.7-5.2A2 2 0 0 1 8.6 11h6.8a2 2 0 0 1 1.9 1.3L19 17.5"/><path d="M4 17.5h16v2.2H4z"/><circle cx="7.4" cy="18.6" r="1.1"/><circle cx="16.6" cy="18.6" r="1.1"/></svg>
-            <span id="driveBtnTxt">Start drive</span>
-          </button>
         </div>
 
         <div class="apps" id="pager">
@@ -740,7 +759,7 @@
             <span class="stripe-mini"><i></i><i></i><i></i></span>
           </div>
           <div class="clock-line"><span class="js-clock">—</span><span class="js-ampm"></span></div>
-          <div class="wx-line">
+          <div class="wx-line" onclick="weatherHelp()" title="Tap to refresh weather">
             <div class="js-wx-ico">☀</div>
             <div>
               <div class="wx-temp"><span class="js-temp">--°</span></div>
@@ -750,10 +769,18 @@
           </div>
         </div>
 
-        <div class="card fc-card">
-          <div class="card-head"><span class="t">Six-day outlook</span><span class="micro">Local</span></div>
-          <div class="fc-list" id="fcList">
-            <div class="fc-row"><span class="fc-day">—</span><span class="fc-e">·</span><span class="fc-t">—</span></div>
+        <div class="card map-card">
+          <div class="home-map" id="homeMap" onclick="homeOpenMap()" title="Open the drive map">
+            <div class="home-map-tiles" id="homeMapTiles"></div>
+            <div class="home-map-pin"><svg viewBox="0 0 24 24"><path d="M12 2.6l6.4 17.4L12 16.6 5.6 20z" fill="#1C69D4" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+            <div class="home-map-gps" id="homeMapGps">Acquiring GPS…</div>
+          </div>
+          <div class="home-map-head">
+            <div>
+              <div class="t">Navigation</div>
+              <div class="home-map-loc" id="homeMapLoc">—</div>
+            </div>
+            <button class="opt-btn" onclick="event.stopPropagation();homeOpenMap()">Open map</button>
           </div>
         </div>
       </aside>
@@ -775,7 +802,7 @@
         <span class="mode-pill"><i class="led" id="netDot2"></i><span id="modeTag2">DRIVE</span></span>
       </div>
       <div class="top-right">
-        <button class="wxchip" onclick="toast('Weather updates automatically')">
+        <button class="wxchip" onclick="weatherHelp()" title="Tap to refresh weather">
           <span class="e" id="wxChipIco2">☀</span><b id="wxChipTxt2">--°</b>
         </button>
         <button class="icon-btn" onclick="voice()" aria-label="Voice assistant">
@@ -816,7 +843,7 @@
           <span class="stripe-mini"><i></i><i></i><i></i></span>
         </div>
         <div class="clock-line"><span class="js-clock">—</span><span class="js-ampm"></span></div>
-        <div class="wx-line">
+        <div class="wx-line" onclick="weatherHelp()" title="Tap to refresh weather">
           <div class="js-wx-ico">☀</div>
           <div>
             <div class="wx-temp"><span class="js-temp">--°</span></div>
@@ -901,7 +928,6 @@
       <div class="gsec" style="margin-top:12px">
         <div class="card-head"><span class="t">Driver aids</span><span class="micro">K2501</span></div>
         <div class="aid-row">
-          <button class="opt-btn" id="gDim" onclick="toggleDim()">Night dimming: Auto</button>
           <button class="opt-btn" id="gMaps" onclick="toggleAutoMaps()">Offline maps: Auto</button>
           <button class="opt-btn" id="gPack" onclick="downloadMaps()">Cache maps now</button>
         </div>
@@ -977,6 +1003,33 @@
     </div>
   </div>
 
+  <!-- ==================== LOCATION ==================== -->
+  <div class="sheet" id="locOv">
+    <div class="sheet-card" style="width:590px">
+      <div class="sheet-head">
+        <span class="stripe-mini"><i></i><i></i><i></i></span>
+        <span class="t">Location</span>
+        <button class="x" onclick="closeLoc()">✕</button>
+      </div>
+      <div>
+        <div class="opt-row"><span class="k">Vehicle GPS</span><div class="grow"></div>
+          <div class="opt-info" id="locGpsInfo">—</div>
+          <button class="opt-btn" style="margin-left:10px" onclick="locVehicle()">Use GPS</button>
+        </div>
+        <div class="opt-row"><span class="k">Search city</span><div class="grow"></div>
+          <input id="locSearch" class="loc-in" placeholder="City name" onkeydown="if(event.key==='Enter')locSearch()">
+          <button class="opt-btn" style="margin-left:8px" onclick="locSearch()">Search</button>
+        </div>
+        <div class="opt-row"><span class="k">Coordinates</span><div class="grow"></div>
+          <input id="locLat" class="loc-in sm" placeholder="Latitude">
+          <input id="locLon" class="loc-in sm" placeholder="Longitude">
+          <button class="opt-btn" style="margin-left:8px" onclick="locCoords()">Set</button>
+        </div>
+        <div class="micro-note" id="locMsg">A city keeps the map working while the GPS searches for satellites.</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SETTINGS ==================== -->
   <div class="sheet" id="optsOv">
     <div class="sheet-card">
@@ -1000,6 +1053,7 @@
         <div class="opt-row"><span class="k">Home app</span><div class="grow"></div>
           <div class="opt-info" id="homeInfo">—</div>
           <button class="opt-btn" style="margin-left:10px" onclick="setHome()">Set default</button>
+          <button class="opt-btn" style="margin-left:7px" onclick="forceHome()">Force</button>
         </div>
         <div class="opt-row"><span class="k">Location / GPS</span><div class="grow"></div>
           <div class="opt-info" id="gpsInfo">—</div>
@@ -1009,12 +1063,11 @@
           <button id="mapFullSeg" onclick="setMapBox(false)">Full screen</button>
           <button id="mapBoxSeg" onclick="setMapBox(true)">In a card</button>
         </div></div>
-        <div class="opt-row"><span class="k">Screen brightness</span><div class="seg">
-          <button id="brLow" onclick="setBright(0.4)">Low</button><button id="brMed" onclick="setBright(0.7)">Medium</button><button id="brHigh" onclick="setBright(1)">High</button>
-        </div></div>
-        <div class="opt-row"><span class="k">Night dimming</span><div class="seg">
-          <button id="dimAuto" onclick="setDim(true)">Auto</button><button id="dimOff" onclick="setDim(false)">Off</button>
-        </div></div>
+        <div class="opt-row"><span class="k">Media buttons</span><div class="grow"></div>
+          <div class="opt-info" id="mediaInfo">—</div>
+          <button class="opt-btn" style="margin-left:10px" onclick="mediaGrant()">Enable</button>
+          <button class="opt-btn" style="margin-left:7px" onclick="testMedia()">Test</button>
+        </div>
         <div class="opt-row"><span class="k">Offline maps</span><div class="seg">
           <button id="mapsAuto" onclick="setAutoMaps(true)">Auto</button><button id="mapsManual" onclick="setAutoMaps(false)">Manual</button>
         </div><button class="opt-btn" style="margin-left:8px" onclick="downloadMaps()">Download now</button></div>
@@ -1205,13 +1258,20 @@
       setBrightness: function (v) { window.__bright = v; },
       homeIsDefault: function () { return false; },
       setDefaultHome: function () { toast('Set default home'); },
+      forceHome: function () { toast('Force home'); },
+      homeDiag: function () { return '{}'; },
+      gpsDiag: function () { return '{"granted":true,"enabled":true,"fix":true,"sats":9,"used":7}'; },
+      mediaLast: function () { return 'player'; },
+      mediaAccess: function () { return true; },
+      requestMediaAccess: function () {},
+      mediaPrev: function () {}, mediaNext: function () {}, mediaToggle: function () {},
       locationGranted: function () { return true; },
       locationEnabled: function () { return true; },
       requestLocation: function () {},
       locationSettings: function () { toast('Location settings'); },
       appSettings: function () { toast('App settings'); },
       ip: function () { return '192.168.1.10'; },
-      appVersion: function () { return '2.1.2'; },
+      appVersion: function () { return '2.1.3'; },
       restart: function () {},
       startPack: function () {}, startPackAt: function () { return true; }, packInfo: function () { return '0'; }
     };
@@ -1241,12 +1301,13 @@
     }
     document.body.classList.toggle('day', day);
     document.documentElement.classList.toggle('day', day);
-    applyDim(day);
     paintAidButtons();
     if (lastDay !== day) {
       lastDay = day;
       clearTiles();
+      clearHomeTiles();
       if (state === 'drive') setTimeout(function () { drawMap(); }, 30);
+      setTimeout(function () { drawHomeMap(); }, 40);
     }
   }
   function setTheme(t) {
@@ -1462,40 +1523,76 @@
     }
     list.innerHTML = html;
   }
-  function setWeatherEmpty() {
+  var lastWx = null;
+  try { lastWx = JSON.parse(ls('wx_cache', 'null')); } catch (e) { lastWx = null; }
+
+  function paintWeather(t, code, name, offline) {
+    var emoji = wxEmoji(code);
+    var temp = isFinite(t) ? (Math.round(t) + '°') : '--°';
+    setAll('.js-temp', temp);
+    setAll('.js-cond', offline ? 'Offline · tap to retry' : codeText(code));
+    setAll('.js-wx-ico', emoji);
+    setAll('.js-loc', name || '—');
+    setAll('#wxChipIco, #wxChipIco2', emoji);
+    setAll('#wxChipTxt, #wxChipTxt2', temp);
+  }
+
+  function setWeatherEmpty(msg) {
+    if (lastWx) { paintWeather(lastWx.t, lastWx.code, lastWx.name, true); return; }
     setAll('.js-temp', '--°');
-    setAll('.js-cond', 'Weather offline');
+    setAll('.js-cond', msg || 'Weather unavailable');
     setAll('.js-wx-ico', '☁');
-    setAll('.js-loc', 'No location');
+    setAll('.js-loc', curPos() ? '—' : 'Set location');
     setAll('#wxChipIco, #wxChipIco2', '☁');
     setAll('#wxChipTxt, #wxChipTxt2', '--°');
   }
+
+  window.weatherHelp = function () {
+    if (!curPos()) {
+      openLoc();
+      toast('Set a location to load weather');
+      return;
+    }
+    toast('Refreshing weather…');
+    loadWeather();
+  };
+
   var weatherTimer = null;
   function loadWeather() {
     var p = curPos();
-    if (!p) { setWeatherEmpty(); return; }
+    if (!p) { setWeatherEmpty('Set location'); return; }
+    if (lastWx) paintWeather(lastWx.t, lastWx.code, lastWx.name, false);
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon +
       '&current=temperature_2m,weather_code' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&timezone=auto&forecast_days=6';
-    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    var ctrl = null, timer = null;
+    try {
+      ctrl = new AbortController();
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000);
+    } catch (e) {}
+    fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (timer) clearTimeout(timer);
       if (!j || !j.current) { setWeatherEmpty(); return; }
-      var t = Math.round(j.current.temperature_2m);
+      var t = j.current.temperature_2m;
       var code = j.current.weather_code;
-      var emoji = wxEmoji(code);
-      setAll('.js-temp', t + '°');
-      setAll('.js-cond', codeText(code));
-      setAll('.js-wx-ico', emoji);
-      setAll('.js-loc', p.name);
-      setAll('#wxChipIco, #wxChipIco2', emoji);
-      setAll('#wxChipTxt, #wxChipTxt2', t + '°');
+      if (!isFinite(t)) { setWeatherEmpty(); return; }
+      lastWx = { t: t, code: code, name: p.name };
+      lsSet('wx_cache', JSON.stringify(lastWx));
+      paintWeather(t, code, p.name, false);
       renderForecast(j.daily);
       if (j.daily && j.daily.sunrise && j.daily.sunset) {
         sunriseMin = fmtHM(j.daily.sunrise[0]);
         sunsetMin = fmtHM(j.daily.sunset[0]);
         evaluateTheme();
       }
-    }).catch(function () { setWeatherEmpty(); });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      setWeatherEmpty();
+    });
   }
   window.loadWeather = loadWeather;
 
@@ -1629,6 +1726,7 @@
     if (typeof spd === 'number') window.setSpeed(spd);
     else updateCluster(clusterSpeed);
     if (s === 'drive') setTimeout(function () { tickMap(); }, 60);
+    else setTimeout(function () { drawHomeMap(); }, 80);
   };
   window.setSpeed = function (v) { updateCluster(v); };
   function toggleState() {
@@ -1664,10 +1762,11 @@
     try { return Native.tile(themeName(), z, x, y) || ''; } catch (e) { return ''; }
   }
   function drawMap(lat, lon) {
+    var fallback = false;
     if (!isFinite(lat) || !isFinite(lon)) {
       var p = curPos();
-      if (!p) return;
-      lat = p.lat; lon = p.lon;
+      if (!p) { fallback = true; lat = 20; lon = 0; }
+      else { lat = p.lat; lon = p.lon; }
     }
     var box = $('mapbox'), layer = $('tiles');
     if (!box || !layer) return;
@@ -1677,24 +1776,29 @@
       mapRetry = setTimeout(function () { drawMap(lat, lon); }, 250);
       return;
     }
-    var left = lngToPx(lon) - W / 2, top = latToPy(lat) - H / 2;
+    var z = fallback ? 2 : MAPZ;
+    var scale = TILE * Math.pow(2, z);
+    var px = (lon + 180) / 360 * scale;
+    var s = Math.sin(lat * Math.PI / 180);
+    var py = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale;
+    var left = px - W / 2, top = py - H / 2;
     var pad = 3;
     var x0 = Math.floor(left / TILE) - pad, y0 = Math.floor(top / TILE) - pad;
     var x1 = Math.floor((left + W) / TILE) + pad, y1 = Math.floor((top + H) / TILE) + pad;
-    var n = Math.pow(2, MAPZ), seen = {};
+    var n = Math.pow(2, z), seen = {};
     for (var tx = x0; tx <= x1; tx++) {
       for (var ty = y0; ty <= y1; ty++) {
         if (ty < 0 || ty >= n) continue;
-        var k = tx + '_' + ty; seen[k] = 1;
+        var k = z + '_' + tx + '_' + ty; seen[k] = 1;
         var img = tileEls[k];
         if (!img) {
           img = document.createElement('img');
           img.className = 'mtile';
-          img._x = (((tx % n) + n) % n); img._y = ty; img._z = MAPZ;
+          img._x = (((tx % n) + n) % n); img._y = ty; img._z = z;
           img._tries = 0;
-          img._local = localTileUrl(MAPZ, img._x, ty);
+          img._local = localTileUrl(z, img._x, ty);
           img._net = !img._local;
-          img.src = img._local || netTileUrl(MAPZ, img._x, ty);
+          img.src = img._local || netTileUrl(z, img._x, ty);
           img.onerror = function () { tileFail(this); };
           img.onload = function () { tileOk(this); };
           layer.appendChild(img);
@@ -1710,8 +1814,10 @@
         delete tileEls[d];
       }
     }
+    var car = $('car');
+    if (car) car.style.display = fallback ? 'none' : 'block';
     var ng = $('nogps');
-    if (ng) ng.style.display = 'none';
+    if (ng && !fallback) ng.style.display = 'none';
   }
   function tileFail(im) {
     if (!im.parentNode) return;
@@ -1772,15 +1878,109 @@
   }
   window.toggleCompass = toggleCompass;
   window.setHeadingTest = function (d) { heading = d; applyHeading(); };
-  window.redrawMap = function () { drawMap(haveFix ? curLat : (curPos() ? curPos().lat : null), haveFix ? curLon : (curPos() ? curPos().lon : null)); };
+  window.redrawMap = function () {
+    drawMap(haveFix ? curLat : (curPos() ? curPos().lat : null), haveFix ? curLon : (curPos() ? curPos().lon : null));
+    drawHomeMap();
+  };
+
+  /* ---- home navigation card (separate, static north-up tiles) ---- */
+  var homeTileEls = {}, homeMapRetry = null;
+
+  function clearHomeTiles() {
+    for (var k in homeTileEls) {
+      if (homeTileEls[k].parentNode) homeTileEls[k].parentNode.removeChild(homeTileEls[k]);
+    }
+    homeTileEls = {};
+  }
+
+  function drawHomeMap(lat, lon) {
+    var box = $('homeMap'), layer = $('homeMapTiles');
+    if (!box || !layer) return;
+    var fallback = false;
+    if (!isFinite(lat) || !isFinite(lon)) {
+      var p = curPos();
+      if (p) { lat = p.lat; lon = p.lon; }
+      else { lat = 20; lon = 0; fallback = true; }
+    }
+    var W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) {
+      if (homeMapRetry) clearTimeout(homeMapRetry);
+      homeMapRetry = setTimeout(function () { drawHomeMap(lat, lon); }, 300);
+      return;
+    }
+    var z = fallback ? 2 : 15;
+    var scale = TILE * Math.pow(2, z);
+    var px = (lon + 180) / 360 * scale;
+    var s = Math.sin(lat * Math.PI / 180);
+    var py = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale;
+    var left = px - W / 2, top = py - H / 2;
+    var pad = 2;
+    var x0 = Math.floor(left / TILE) - pad, y0 = Math.floor(top / TILE) - pad;
+    var x1 = Math.floor((left + W) / TILE) + pad, y1 = Math.floor((top + H) / TILE) + pad;
+    var n = Math.pow(2, z), seen = {};
+    for (var tx = x0; tx <= x1; tx++) {
+      for (var ty = y0; ty <= y1; ty++) {
+        if (ty < 0 || ty >= n) continue;
+        var k = z + '_' + tx + '_' + ty; seen[k] = 1;
+        var img = homeTileEls[k];
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'mtile';
+          img._x = (((tx % n) + n) % n); img._y = ty; img._z = z;
+          img._tries = 0;
+          img._local = localTileUrl(z, img._x, ty);
+          img._net = !img._local;
+          img.src = img._local || netTileUrl(z, img._x, ty);
+          img.onerror = function () { tileFail(this); };
+          img.onload = function () { tileOk(this); };
+          layer.appendChild(img);
+          homeTileEls[k] = img;
+        }
+        img.style.left = Math.round(tx * TILE - left) + 'px';
+        img.style.top = Math.round(ty * TILE - top) + 'px';
+      }
+    }
+    for (var d in homeTileEls) {
+      if (!seen[d]) {
+        if (homeTileEls[d].parentNode) homeTileEls[d].parentNode.removeChild(homeTileEls[d]);
+        delete homeTileEls[d];
+      }
+    }
+    var g = $('homeMapGps');
+    if (g) g.style.display = fallback ? 'block' : 'none';
+    var pin = document.querySelector('.home-map-pin');
+    if (pin) pin.style.display = fallback ? 'none' : 'block';
+    var loc = $('homeMapLoc');
+    if (loc) {
+      var q = curPos();
+      loc.textContent = fallback ? 'No location yet — tap to set'
+        : (q && q.name ? q.name : 'Vehicle GPS');
+    }
+  }
+
+  window.homeOpenMap = function () {
+    try { Native.forceState('drive'); } catch (e) {}
+    setTimeout(function () {
+      if (state !== 'drive' && window.setCarState) window.setCarState('drive', 0);
+      drawMap();
+      drawHomeMap();
+    }, 220);
+  };
+
+  function gpsDiagObj() {
+    try { return JSON.parse(Native.gpsDiag ? Native.gpsDiag() : '{}') || {}; } catch (e) { return {}; }
+  }
 
   function gpsStatusText() {
-    var granted = true, enabled = true;
-    try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
-    try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
+    var d = gpsDiagObj();
+    var granted = d.granted !== false, enabled = d.enabled !== false;
     if (!granted) return 'Location permission needed — tap here';
     if (!enabled) return 'Location is off — tap here';
-    return 'Waiting for GPS signal — tap for help';
+    if (d.fix) return '';
+    var sats = typeof d.sats === 'number' ? d.sats : 0;
+    return sats > 0
+      ? ('Searching — ' + sats + ' satellites in view')
+      : 'Waiting for GPS signal — tap to set a city';
   }
 
   function tickMap() {
@@ -2233,66 +2433,20 @@
   window.closeOpts = function () { $('optsOv').classList.remove('on'); };
 
   /* ------------------- driver aids / garage ------------------ */
-  var dimAuto = ls('dim_auto', '1') === '1';
+  // Screen brightness is intentionally left to Android's system settings.
   var mapsAuto = ls('maps_auto', '1') === '1';
   var lastPack = parseFloat(ls('pack_last', '0')) || 0;
-  var dimApplied = -1;
-  var brightLevel = clamp(parseFloat(ls('bright', '0.9')), 0.15, 1);
-
-  function paintBright() {
-    var low = $('brLow'), med = $('brMed'), high = $('brHigh');
-    if (low) low.classList.toggle('on', brightLevel <= 0.5);
-    if (med) med.classList.toggle('on', brightLevel > 0.5 && brightLevel < 0.85);
-    if (high) high.classList.toggle('on', brightLevel >= 0.85);
-  }
-
-  function applyDim(day) {
-    // Manual brightness is the base level. Automatic dimming only scales it
-    // down at night, so a Medium setting still survives a restart.
-    var v = dimAuto ? (day ? brightLevel : Math.max(0.15, brightLevel * 0.36)) : brightLevel;
-    if (Math.abs(v - dimApplied) < 0.01) return;
-    dimApplied = v;
-    try { Native.setBrightness(v); } catch (e) {}
-  }
-
-  window.setBright = function (v) {
-    brightLevel = clamp(Number(v) || 0.9, 0.15, 1);
-    lsSet('bright', brightLevel);
-    dimApplied = -1;
-    applyDim(document.body.classList.contains('day'));
-    paintBright();
-    toast('Brightness: ' + (brightLevel <= 0.5 ? 'Low' : (brightLevel < 0.85 ? 'Medium' : 'High')));
-  };
 
   function paintAidButtons() {
-    var a = $('dimAuto'), b = $('dimOff');
-    if (a) a.classList.toggle('on', dimAuto);
-    if (b) b.classList.toggle('on', !dimAuto);
     var c = $('mapsAuto'), d = $('mapsManual');
     if (c) c.classList.toggle('on', mapsAuto);
     if (d) d.classList.toggle('on', !mapsAuto);
-    var g1 = $('gDim'), g2 = $('gMaps');
-    if (g1) {
-      g1.textContent = 'Night dimming: ' + (dimAuto ? 'Auto' : 'Off');
-      g1.classList.toggle('off', !dimAuto);
-    }
+    var g2 = $('gMaps');
     if (g2) {
       g2.textContent = 'Offline maps: ' + (mapsAuto ? 'Auto' : 'Manual');
       g2.classList.toggle('off', !mapsAuto);
     }
   }
-
-  window.setDim = function (on) {
-    dimAuto = !!on;
-    lsSet('dim_auto', dimAuto ? '1' : '0');
-    dimApplied = -1;
-    document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
-    // Both modes now respect the saved manual brightness level.
-    applyDim(document.body.classList.contains('day'));
-    paintAidButtons();
-    toast('Night dimming: ' + (dimAuto ? 'Auto' : 'Off'));
-  };
-  window.toggleDim = function () { setDim(!dimAuto); };
 
   window.setAutoMaps = function (on) {
     mapsAuto = !!on;
@@ -2527,9 +2681,6 @@
 
   function bootAids() {
     paintAidButtons();
-    paintBright();
-    document.body.classList.toggle('night-dim', dimAuto && !document.body.classList.contains('day'));
-    applyDim(document.body.classList.contains('day'));
     paintObd(null);
     paintPerf();
     setInterval(obdPoll, 2000);
@@ -2549,19 +2700,89 @@
       hi.style.color = home ? 'var(--good)' : '';
     }
     if (gi) {
-      var granted = true, enabled = true, fix = false;
-      try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
-      try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
-      try { if (Native.pos) fix = String(Native.pos() || '').indexOf(',') > 0; } catch (e) {}
-      gi.textContent = !granted ? 'Permission denied' : (!enabled ? 'Location off' : (fix ? 'Fix acquired' : 'Searching for fix'));
+      var d = gpsDiagObj();
+      var granted = d.granted !== false, enabled = d.enabled !== false;
+      var fix = !!d.fix || (function () {
+        try { return String(Native.pos ? (Native.pos() || '') : '').indexOf(',') > 0; } catch (e) { return false; }
+      })();
+      var sats = typeof d.sats === 'number' ? d.sats : 0;
+      gi.textContent = !granted ? 'Permission denied'
+        : (!enabled ? 'Location off'
+          : (fix ? ('Fix acquired · ' + (d.used || 0) + '/' + sats + ' sats')
+            : ('Searching · ' + sats + ' sats')));
       gi.style.color = (!granted || !enabled) ? '#EF4444' : '';
     }
   }
 
+  function paintLoc() {
+    var d = gpsDiagObj(), e = $('locGpsInfo');
+    if (e) {
+      var granted = d.granted !== false, enabled = d.enabled !== false;
+      var sats = typeof d.sats === 'number' ? d.sats : 0;
+      e.textContent = !granted ? 'Permission denied'
+        : (!enabled ? 'Location off'
+          : (d.fix ? ('Fix · ' + (d.used || 0) + '/' + sats + ' sats')
+            : ('No fix · ' + sats + ' sats in view')));
+      e.style.color = (!granted || !enabled) ? '#EF4444' : '';
+    }
+  }
+
+  window.openLoc = function () {
+    var la = $('locLat'), lo = $('locLon');
+    if (la) la.value = validPos(LOC.lat, LOC.lon) ? LOC.lat : '';
+    if (lo) lo.value = validPos(LOC.lat, LOC.lon) ? LOC.lon : '';
+    paintLoc();
+    $('locOv').classList.add('on');
+  };
+  window.closeLoc = function () { $('locOv').classList.remove('on'); };
+
+  function applyManualLoc(lat, lon, name) {
+    if (!validPos(lat, lon)) { toast('Enter a valid latitude and longitude'); return; }
+    saveLoc(lat, lon, name || 'Saved location', false);
+    var m = $('locMsg'); if (m) m.textContent = 'Saved: ' + (name || 'location');
+    try { loadWeather(); } catch (e) {}
+    redrawMap();
+    paintHomeGps();
+    closeLoc();
+    toast('Location set: ' + (name || 'saved location'));
+  }
+
+  window.locVehicle = function () {
+    var v = vehiclePos();
+    if (v) saveLoc(v.lat, v.lon, 'Vehicle GPS', true);
+    else { LOC.gps = true; lsSet('loc_gps', '1'); }
+    var m = $('locMsg');
+    if (m) m.textContent = v ? 'Using the vehicle GPS fix.' : 'Using the vehicle GPS; waiting for the first fix.';
+    try { loadWeather(); } catch (e) {}
+    redrawMap();
+    closeLoc();
+    toast(v ? 'Using vehicle GPS' : 'Waiting for the vehicle GPS fix');
+  };
+
+  window.locSearch = function () {
+    var q = ($('locSearch').value || '').trim();
+    var m = $('locMsg');
+    if (!q) { if (m) m.textContent = 'Type a city name first.'; return; }
+    if (m) m.textContent = 'Searching…';
+    fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=1&language=en&format=json')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var res = j.results && j.results[0];
+        if (!res) { if (m) m.textContent = 'No match — try another name.'; return; }
+        var nm = res.name + (res.country_code ? ', ' + res.country_code : '');
+        applyManualLoc(res.latitude, res.longitude, nm);
+      })
+      .catch(function () { if (m) m.textContent = 'Search needs an internet connection.'; });
+  };
+
+  window.locCoords = function () {
+    var la = parseFloat($('locLat').value), lo = parseFloat($('locLon').value);
+    applyManualLoc(la, lo, 'Pinned location');
+  };
+
   window.gpsHelp = function () {
-    var granted = true, enabled = true;
-    try { if (Native.locationGranted) granted = !!Native.locationGranted(); } catch (e) {}
-    try { if (Native.locationEnabled) enabled = !!Native.locationEnabled(); } catch (e) {}
+    var d = gpsDiagObj();
+    var granted = d.granted !== false, enabled = d.enabled !== false;
     if (!granted) {
       if (!gpsAsked) {
         gpsAsked = true;
@@ -2578,8 +2799,48 @@
       toast('Turn on Location / GPS');
       return;
     }
+    if (d.fix) {
+      toast('GPS fix · ' + (d.used || 0) + '/' + (d.sats || 0) + ' satellites');
+      return;
+    }
     try { Native.requestLocation(); } catch (e) {}
-    toast('GPS is on — move into open sky; the first fix can take a few minutes');
+    openLoc();
+    toast('No fix yet — pick a city as a fallback, or wait for satellites');
+  };
+
+  window.forceHome = function () {
+    try { if (Native.forceHome) Native.forceHome(); } catch (e) {}
+    setTimeout(paintHomeGps, 2600);
+  };
+
+  function paintMediaAccess() {
+    var mi = $('mediaInfo');
+    if (!mi) return;
+    var ok = false;
+    try { if (Native.mediaAccess) ok = !!Native.mediaAccess(); } catch (e) {}
+    mi.textContent = ok ? 'Player access on' : 'Player access off';
+    mi.style.color = ok ? 'var(--good)' : '';
+  }
+
+  window.mediaGrant = function () {
+    try { if (Native.requestMediaAccess) Native.requestMediaAccess(); } catch (e) {}
+    toast('Enable APEX Drive under Notification access');
+  };
+
+  window.testMedia = function () {
+    var mi = $('mediaInfo');
+    if (mi) mi.textContent = 'Testing…';
+    try { Native.mediaToggle(); } catch (e) {}
+    setTimeout(function () {
+      var m = '', access = false;
+      try { m = Native.mediaLast ? String(Native.mediaLast() || '') : ''; } catch (e) {}
+      try { if (Native.mediaAccess) access = !!Native.mediaAccess(); } catch (e) {}
+      if (!mi) return;
+      if (m && m !== 'none') mi.textContent = 'Sent via ' + m;
+      else if (!access) mi.textContent = 'Tap Enable for player access';
+      else mi.textContent = 'No active player';
+      mi.style.color = (m && m !== 'none') ? 'var(--good)' : '';
+    }, 1800);
   };
 
   window.setHome = function () {
@@ -2614,8 +2875,8 @@
     paintMediaBar();
     paintOil();
     paintAidButtons();
-    paintBright();
     paintHomeGps();
+    paintMediaAccess();
     var info = $('optInfo');
     if (info) {
       var ip = '', ver = '';
@@ -2761,6 +3022,8 @@
     setInterval(function () { try { paintOil(); } catch (e) {} }, 60000);
     setInterval(function () { loadApps(); }, 120000);
     setInterval(function () { try { updateCluster(Native.speed()); } catch (e) {} }, 1000);
+    setTimeout(function () { drawHomeMap(); }, 900);
+    setInterval(function () { if (state === 'park') drawHomeMap(); }, 7000);
 
     /* close sheets when tapping the dimmed background */
     all('.sheet').forEach(function (sh) {

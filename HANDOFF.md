@@ -9,7 +9,7 @@
 | Android | 10 (API 29) |
 | ABI | armeabi-v7a |
 | Package | `com.apexdrive.k2501` |
-| Version | 2.1.2 (code 23) |
+| Version | 2.1.3 (code 24) |
 | minSdk / targetSdk | 29 / 29 |
 
 The package id is intentionally separate from older launchers. APEX Drive can
@@ -134,7 +134,7 @@ adb shell am broadcast -a com.apexdrive.k2501.SET_STATE --es state drive
 
 The script uses JDK 17 from Termux when available, because build-tools 34
 `d8` crashes under JDK 21. It produces
-`APEX-Drive-K2501-2.1.2.apk` and signs with the Android debug keystore unless
+`APEX-Drive-K2501-2.1.3.apk` and signs with the Android debug keystore unless
 `KEYSTORE`, `KS_PASS`, `KEY_PASS` and `KEY_ALIAS` are provided.
 
 ## Release checklist
@@ -145,8 +145,8 @@ The script uses JDK 17 from Termux when available, because build-tools 34
 3. Run `./build.sh`.
 4. Verify:
    ```bash
-   aapt2 dump badging APEX-Drive-K2501-2.1.2.apk | head
-   apksigner verify --print-certs APEX-Drive-K2501-2.1.2.apk
+   aapt2 dump badging APEX-Drive-K2501-2.1.3.apk | head
+   apksigner verify --print-certs APEX-Drive-K2501-2.1.3.apk
    ```
 5. Install with `adb install -r`.
 6. Press Home and choose **APEX Drive K2501 → Always**.

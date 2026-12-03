@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -18,10 +19,14 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.location.GnssStatus;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.AudioManager;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
@@ -52,9 +57,11 @@ import java.io.FileReader;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.util.concurrent.TimeUnit;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -79,6 +86,10 @@ public class MainActivity extends Activity {
     private WebView web;
     private LocationManager lm;
     private LocationListener locListener;
+    private GnssStatus.Callback gnssCallback;
+    private int gnssSats = 0, gnssUsed = 0;
+    private volatile Boolean rootOk = null;
+    private volatile String mediaLastMethod = "";
     private String currentState = "";
     private float speedKmh = -1f;
     private float bearingDeg = -1f;        // last valid bearing; kept while stationary
@@ -359,6 +370,9 @@ public class MainActivity extends Activity {
         instance = this;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Leave brightness to Android so the head unit's headlight/day-night
+        // auto dimming is not overridden while the launcher is in front.
+        setSystemBrightness();
         hideSystemUi();
 
         web = new WebView(this);
@@ -467,6 +481,15 @@ public class MainActivity extends Activity {
         if (hasFocus) hideSystemUi();
     }
 
+    /** Hands screen brightness back to Android (follows headlight auto dimming). */
+    private void setSystemBrightness() {
+        try {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            getWindow().setAttributes(lp);
+        } catch (Exception ignored) {}
+    }
+
     private void startGps() {
         try {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -486,6 +509,8 @@ public class MainActivity extends Activity {
                 @Override public void onProviderEnabled(String p) {}
                 @Override public void onProviderDisabled(String p) {}
             };
+
+            registerGnss();
 
             // GPS gives the precise fix; the network and passive providers seed a
             // position quickly on head units that take minutes to see satellites.
@@ -510,6 +535,22 @@ public class MainActivity extends Activity {
                 hasLastFix = true; lastFixAt = System.currentTimeMillis();
                 if (best.hasBearing()) bearingDeg = (best.getBearing() + 360f) % 360f;
             }
+        } catch (Exception ignored) {}
+    }
+
+    /** Tracks satellite counts so the UI can distinguish "no fix yet" from "no antenna". */
+    private void registerGnss() {
+        try {
+            if (gnssCallback != null || lm == null) return;
+            gnssCallback = new GnssStatus.Callback() {
+                @Override public void onSatelliteStatusChanged(GnssStatus s) {
+                    int total = s.getSatelliteCount(), used = 0;
+                    for (int i = 0; i < total; i++) if (s.usedInFix(i)) used++;
+                    gnssSats = total;
+                    gnssUsed = used;
+                }
+            };
+            lm.registerGnssStatusCallback(gnssCallback, new Handler(Looper.getMainLooper()));
         } catch (Exception ignored) {}
     }
 
@@ -730,6 +771,10 @@ public class MainActivity extends Activity {
         try {
             if (lm != null && locListener != null) lm.removeUpdates(locListener);
         } catch (Exception ignored) {}
+        try {
+            if (lm != null && gnssCallback != null) lm.unregisterGnssStatusCallback(gnssCallback);
+        } catch (Exception ignored) {}
+        gnssCallback = null;
         locListener = null;
         try {
             if (web != null) {
@@ -870,20 +915,92 @@ public class MainActivity extends Activity {
 
     /** Sends a media key (85 play/pause · 87 next · 88 previous). */
     private void mediaKey(final int code) {
-        // Local ADB is the reliable path on K2501 firmware; the audio service is
-        // only a fallback because some vendor builds ignore dispatchMediaKeyEvent.
+        // K2501 firmware usually ignores the audio-service route and often has
+        // local adbd disabled. Try root, then local ADB, then the media session,
+        // and finally a legacy media-button broadcast.
         new Thread(new Runnable() {
             public void run() {
-                String out = adbLocal("input keyevent " + code);
-                if (out == null) mediaKeyDirect(code);
+                String used = null;
+                if (hasRoot()) {
+                    if (runSu("input keyevent " + code) != null) used = "root";
+                }
+                if (used == null) {
+                    String out = adbLocal("input keyevent " + code);
+                    if (out != null) used = "adb";
+                }
+                if (used == null && mediaSessionKey(code)) used = "player";
+                if (used == null && mediaKeyDirect(code)) used = "session";
+                if (used == null && mediaButtonBroadcast(code)) used = "broadcast";
+                mediaLastMethod = used == null ? "none" : used;
+                android.util.Log.d("ApexDrive", "media key " + code + " via " + mediaLastMethod);
             }
         }).start();
+    }
+
+    /**
+     * Controls the active media session directly. Needs notification-listener
+     * access, but works on firmware that ignores injected key events and has
+     * no local adbd.
+     */
+    private boolean mediaSessionKey(int code) {
+        try {
+            MediaSessionManager msm = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+            if (msm == null) return false;
+            ComponentName cn = new ComponentName(this, MediaListenerService.class);
+            List<MediaController> sessions = msm.getActiveSessions(cn);
+            if (sessions == null || sessions.isEmpty()) return false;
+            MediaController target = null;
+            for (MediaController c : sessions) {
+                PlaybackState st = c.getPlaybackState();
+                if (st != null && st.getState() == PlaybackState.STATE_PLAYING) { target = c; break; }
+            }
+            if (target == null) target = sessions.get(0);
+            MediaController.TransportControls tc = target.getTransportControls();
+            if (tc == null) return false;
+            PlaybackState st = target.getPlaybackState();
+            int playback = st == null ? PlaybackState.STATE_NONE : st.getState();
+            switch (code) {
+                case 85:
+                    if (playback == PlaybackState.STATE_PLAYING) tc.pause(); else tc.play();
+                    return true;
+                case 87:
+                    tc.skipToNext();
+                    return true;
+                case 88:
+                    tc.skipToPrevious();
+                    return true;
+                default:
+                    return false;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** True when the media-control notification listener is enabled. */
+    private boolean notifAccess() {
+        try {
+            String flat = Settings.Secure.getString(getContentResolver(),
+                    "enabled_notification_listeners");
+            return flat != null && flat.contains(getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void requestNotifAccess() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+        }
     }
 
     /** Sends a media key through the audio service. Returns false on failure. */
     private boolean mediaKeyDirect(int code) {
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return false;
             long now = android.os.SystemClock.uptimeMillis();
             am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
             am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
@@ -891,6 +1008,51 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** Legacy media-button broadcast, still honoured by some vendor players. */
+    private boolean mediaButtonBroadcast(int code) {
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            Intent down = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            down.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+            sendOrderedBroadcast(down, null);
+            Intent up = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            up.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+            sendOrderedBroadcast(up, null);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Runs a command with su. Returns output, or null when root is unavailable. */
+    private String runSu(String command) {
+        Process p = null;
+        try {
+            p = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
+            if (!p.waitFor(3, TimeUnit.SECONDS)) {
+                p.destroy();
+                return null;
+            }
+            StringBuilder sb = new StringBuilder();
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line).append('\n');
+            return p.exitValue() == 0 ? sb.toString() : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (p != null) try { p.destroy(); } catch (Exception ignored) {}
+        }
+    }
+
+    private boolean hasRoot() {
+        if (rootOk == null) {
+            String out = runSu("id");
+            rootOk = out != null && out.contains("uid=0");
+        }
+        return rootOk;
     }
 
     private boolean isMappedKey(int keyCode) {
@@ -941,18 +1103,30 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 2001) {
-            toast(isDefaultHome() ? "APEX Drive is now the home app" : "Home app was not changed");
+            if (isDefaultHome()) toast("APEX Drive is now the home app");
+            else {
+                // Some K2501 builds show the role dialog but keep the stock
+                // launcher. Escalate to the shell/root path automatically.
+                toast("Trying to force the home app…");
+                forceHome();
+            }
         }
     }
 
-    /** True when this package is the current HOME activity. */
-    private boolean isDefaultHome() {
+    /** Resolves the package Android currently treats as the HOME app. */
+    private String currentHomePackage() {
         try {
             Intent home = new Intent(Intent.ACTION_MAIN);
             home.addCategory(Intent.CATEGORY_HOME);
             ResolveInfo ri = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
-            if (ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName)) return true;
+            if (ri != null && ri.activityInfo != null) return ri.activityInfo.packageName;
         } catch (Exception ignored) {}
+        return "";
+    }
+
+    /** True when this package is the current HOME activity. */
+    private boolean isDefaultHome() {
+        if (getPackageName().equals(currentHomePackage())) return true;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 RoleManager rm = (RoleManager) getSystemService(Context.ROLE_SERVICE);
@@ -979,7 +1153,7 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) {}
                 if (openHomeSettings()) return;
-                setHomeViaShell();
+                forceHome();
             }
         });
     }
@@ -996,18 +1170,73 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private void setHomeViaShell() {
+    /** Sets the home activity through root or local ADB and verifies the result. */
+    private void forceHome() {
         toast("Trying to set APEX Drive as the home app…");
         new Thread(new Runnable() {
             @Override public void run() {
-                String out = adbLocal("cmd package set-home-activity " + getPackageName() + "/.MainActivity");
-                final boolean ok = out != null;
+                final String comp = getPackageName() + "/.MainActivity";
+                String out = null;
+                if (hasRoot()) out = runSu("cmd package set-home-activity " + comp);
+                if (out == null) out = adbLocal("cmd package set-home-activity " + comp);
+                try { Thread.sleep(900); } catch (InterruptedException ignored) {}
+                final boolean ok = isDefaultHome();
+                final boolean rooted = hasRoot();
+                final String def = currentHomePackage();
+                final String result = out;
                 runOnUiThread(new Runnable() { @Override public void run() {
-                    toast(ok ? "APEX Drive is now the home app"
-                             : "Open Settings → Apps → Default apps → Home app");
+                    if (ok) toast("APEX Drive is now the home app");
+                    else if (rooted) toast("Still " + (def.length() > 0 ? def : "stock") +
+                            " — firmware locks the launcher");
+                    else if (result != null) toast("Home set, but firmware may still override it");
+                    else toast("No root. Use Android Settings → Home app");
                 }});
             }
         }).start();
+    }
+
+    /** HOME inventory for the settings diagnostic row. */
+    private String homeDiag() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("default", currentHomePackage());
+            o.put("self", getPackageName());
+            o.put("home", isDefaultHome());
+            o.put("root", rootOk == null ? "unknown" : (rootOk ? "yes" : "no"));
+            JSONArray arr = new JSONArray();
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            List<ResolveInfo> list = getPackageManager().queryIntentActivities(home, 0);
+            java.util.HashSet<String> seen = new java.util.HashSet<String>();
+            for (ResolveInfo ri : list) {
+                if (ri.activityInfo == null) continue;
+                String pkg = ri.activityInfo.packageName;
+                if (seen.contains(pkg)) continue;
+                seen.add(pkg);
+                JSONObject a = new JSONObject();
+                a.put("pkg", pkg);
+                a.put("label", String.valueOf(ri.loadLabel(getPackageManager())));
+                arr.put(a);
+            }
+            o.put("apps", arr);
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    /** Location and satellite state for the settings diagnostic row. */
+    private String gpsDiag() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("granted", hasLocationPermission());
+            o.put("enabled", isLocationOn());
+            o.put("gps", lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
+            o.put("network", lm != null && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
+            o.put("fix", hasLastFix);
+            o.put("age", hasLastFix ? (System.currentTimeMillis() - lastFixAt) / 1000 : -1);
+            o.put("sats", gnssSats);
+            o.put("used", gnssUsed);
+        } catch (Exception ignored) {}
+        return o.toString();
     }
 
     private boolean hasLocationPermission() {
@@ -1329,6 +1558,24 @@ public class MainActivity extends Activity {
         public void setDefaultHome() { requestHomeRole(); }
 
         @JavascriptInterface
+        public void forceHome() { MainActivity.this.forceHome(); }
+
+        @JavascriptInterface
+        public String homeDiag() { return MainActivity.this.homeDiag(); }
+
+        @JavascriptInterface
+        public String gpsDiag() { return MainActivity.this.gpsDiag(); }
+
+        @JavascriptInterface
+        public String mediaLast() { return mediaLastMethod; }
+
+        @JavascriptInterface
+        public boolean mediaAccess() { return notifAccess(); }
+
+        @JavascriptInterface
+        public void requestMediaAccess() { requestNotifAccess(); }
+
+        @JavascriptInterface
         public boolean locationGranted() { return hasLocationPermission(); }
 
         @JavascriptInterface
@@ -1345,11 +1592,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setBrightness(final float v) {
+            // Brightness belongs to the system now (headlight auto dimming).
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    WindowManager.LayoutParams lp = getWindow().getAttributes();
-                    lp.screenBrightness = v;
-                    getWindow().setAttributes(lp);
+                    setSystemBrightness();
                 }
             });
         }
